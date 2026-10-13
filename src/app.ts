@@ -103,23 +103,65 @@ app.getExpressApp().use(
 );
 app.use(userContext);
 
+const erpPageRoots = [
+    "/dashboard",
+    "/it",
+    "/login",
+    "/logout",
+    "/permission",
+    "/profile",
+    "/report",
+    "/rms",
+    "/rms-media",
+    "/role-permissions",
+    "/roles",
+    "/signup"
+];
+
+app.getExpressApp().use((req, resp, next) => {
+    const requestPath = req.path;
+
+    if (requestPath === "/website") {
+        return resp.redirect(302, `/${req.originalUrl.slice(requestPath.length)}`);
+    }
+
+    if (requestPath === "/erp" || requestPath === "/erp/") {
+        req.url = `/login${req.url.slice(requestPath.length)}`;
+        return next();
+    }
+
+    if (requestPath.startsWith("/erp/")) {
+        req.url = req.url.slice("/erp".length);
+        return next();
+    }
+
+    if (
+        req.method === "GET" &&
+        erpPageRoots.some(root => requestPath === root || requestPath.startsWith(`${root}/`))
+    ) {
+        return resp.redirect(302, `/erp${req.originalUrl}`);
+    }
+
+    return next();
+});
+
 // Setup menu
 app.setMenu("main", {
     items: [
-        { name: "Dashboard", path: "/", for: [Role.Admin] },
-        { name: "Report", path: "/report/weight-data", for: [Role.Admin, Role.Agent, Role.Customer] },
-        { name: "RMS Items", path: "/rms/rms-items", for: [Role.Admin] },
-        { name: "Website Products", path: "/rms/website-products", for: [Role.Admin] },
-        { name: "RMS Stock", path: "/rms/rms-stock", for: [Role.Admin] },
-        { name: "RMS Purchases", path: "/rms/rms-purchase", for: [Role.Admin] },
-        { name: "RMS Quotations", path: "/rms/rms-quotation", for: [Role.Admin] },
-        { name: "RMS Deliveries", path: "/rms/rms-delivery", for: [Role.Admin] },
-        { name: "RMS Challans", path: "/rms/rms-challan", for: [Role.Admin] },
-        { name: "RMS Invoices", path: "/rms/rms-invoice", for: [Role.Admin] },
-        { name: "<i class='large material-icons'>admin_panel_settings</i>", path: "/role-permissions", for: [Role.Admin] },
-        { name: "<i class='large material-icons'>people</i>", path: "/users", for: [Role.Admin] },
-        { name: "<i class='large material-icons'>security</i>", path: "/password/change", for: [Role.Admin] },
-        { name: "<i class='large material-icons'>exit_to_app</i>", path: "/logout", for: [Role.Admin] }
+        { name: "Dashboard", path: "/erp/dashboard", for: [Role.Admin] },
+        { name: "Report", path: "/erp/report/weight-data", for: [Role.Admin, Role.Agent, Role.Customer] },
+        { name: "RMS Items", path: "/erp/rms/rms-items", for: [Role.Admin] },
+        { name: "Website Products", path: "/erp/rms/website-products", for: [Role.Admin] },
+        { name: "RMS Stock", path: "/erp/rms/rms-stock", for: [Role.Admin] },
+        { name: "RMS Purchases", path: "/erp/rms/rms-purchase", for: [Role.Admin] },
+        { name: "RMS Quotations", path: "/erp/rms/rms-quotation", for: [Role.Admin] },
+        { name: "RMS Deliveries", path: "/erp/rms/rms-delivery", for: [Role.Admin] },
+        { name: "RMS Challans", path: "/erp/rms/rms-challan", for: [Role.Admin] },
+        { name: "RMS Invoices", path: "/erp/rms/rms-invoice", for: [Role.Admin] },
+        { name: "<i class='large material-icons'>admin_panel_settings</i>", path: "/erp/role-permissions", for: [Role.Admin] },
+        { name: "<i class='large material-icons'>people</i>", path: "/erp/users", for: [Role.Admin] },
+        { name: "<i class='large material-icons'>security</i>", path: "/erp/password/change", for: [Role.Admin] },
+        { name: "<i class='large material-icons'>exit_to_app</i>", path: "/erp/logout", for: [Role.Admin] }
     ]
 })
 

@@ -117,7 +117,7 @@ export class Application {
                 const token = req.cookies.auth_token;
 
                 const isApiRequest =
-                    String(req.originalUrl || req.url)
+                    String(req.path || req.originalUrl || req.url)
                         .startsWith('/api/') ||
                     String(req.headers.accept || '')
                         .includes('application/json');

@@ -24,7 +24,7 @@ export class LoginController extends Controller {
     }
 
     public onRegister(): void {
-        this.onGet("/", [], this.auth.public, this.loginView);
+        this.onGet("/login", [], this.auth.public, this.loginView);
 
         // Handle login form submission and redirect to OTP verification
         this.onPost("/login", [], this.auth.public, this.loginCheck);
@@ -47,7 +47,7 @@ export class LoginController extends Controller {
     public async loginCheck(req: HttpRequest, resp: HttpResponse, next: NextFunc) {
         const empId = req.body.empId;
         const password = req.body.password;
-        const ref = typeof req.query.ref !== "undefined" ? req.query.ref as string : '/dashboard';
+        const ref = typeof req.query.ref !== "undefined" ? req.query.ref as string : '/erp/dashboard';
         try {
             // Authenticate user with empId and password
             const user = await this.signupService.getByEmpId(empId);
@@ -95,7 +95,7 @@ export class LoginController extends Controller {
                 return next(err);  // Handle error
             }
             // Redirect to the login page after logout
-            return resp.redirect('/');
+            return resp.redirect('/erp');
         });
     }
 

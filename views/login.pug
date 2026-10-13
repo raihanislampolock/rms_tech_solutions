@@ -44,7 +44,7 @@ html
         -if(errorMessage)
           div.alert.alert-danger(role='alert')=errorMessage
         p.login-box-msg Sign in to start your session
-        form(action="/login" method="POST" id="loginForm")
+        form(action="/erp/login" method="POST" id="loginForm")
           .form-group.has-feedback
             input.form-control(type='text', name='empId', placeholder='Enter employee ID', required='required')
             span.glyphicon.glyphicon-envelope.form-control-feedback
@@ -144,7 +144,7 @@ html
         const $btn = $(this);
         $btn.prop('disabled', true).text('Sending...'); // Show loader effect
       
-        $.post('/forgot-password', { empId })
+        $.post('/erp/forgot-password', { empId })
           .done(function (res) {
             if (res.success) {
               $('#modalForgotPassword').modal('hide');
@@ -167,7 +167,7 @@ html
           const otp = $('#otpInput').val();
           if (!otp) return alert('Please enter the OTP');
 
-          $.post('/verify-otp', { empId: empIdGlobal, otp }, function (res) {
+          $.post('/erp/verify-otp', { empId: empIdGlobal, otp }, function (res) {
               if (res.success) {
                   $('#modalOtpVerify').modal('hide');
                   $('#modalResetPassword').modal('show');
@@ -183,7 +183,7 @@ html
           if (!pass1 || !pass2) return alert('Please fill both password fields');
           if (pass1 !== pass2) return alert('Passwords do not match');
 
-          $.post('/reset-password', { empId: empIdGlobal, newPassword: pass1 }, function (res) {
+          $.post('/erp/reset-password', { empId: empIdGlobal, newPassword: pass1 }, function (res) {
               if (res.success) {
                   alert('Password reset successful! Please login.');
                   $('#modalResetPassword').modal('hide');

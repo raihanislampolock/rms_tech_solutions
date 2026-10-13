@@ -174,7 +174,7 @@ header.main-header
     }
 
   //- Logo Banner Group
-  a.logo(href='/dashboard')
+  a.logo(href='/erp/dashboard')
     span.logo-mini
       b RMS
     span.logo-lg
@@ -221,11 +221,11 @@ header.main-header
               if (user.roleName || '').toLowerCase() === 'superadmin'
                 .row(style="margin:0;")
                   .col-xs-4(style="padding: 0 5px;")
-                    a(href='/signup', style="font-size:12px; display:block; text-align:center;") Users
+                    a(href='/erp/signup', style="font-size:12px; display:block; text-align:center;") Users
                   .col-xs-4(style="padding: 0 5px;")
-                    a(href='/roles', style="font-size:12px; display:block; text-align:center;") Roles
+                    a(href='/erp/roles', style="font-size:12px; display:block; text-align:center;") Roles
                   .col-xs-4(style="padding: 0 5px;")
-                    a(href='/permission', style="font-size:12px; display:block; text-align:center;") Rights
+                    a(href='/erp/permission', style="font-size:12px; display:block; text-align:center;") Rights
               else
                 div(style="text-align:center; padding: 4px 0;")
                   span.label(
@@ -234,9 +234,9 @@ header.main-header
 
             // FOOTER CARD ACTIONS
             li.user-footer
-              a.btn.btn-default.btn-sm(href='/profile')
+              a.btn.btn-default.btn-sm(href='/erp/profile')
                 i.fa.fa-user(style="margin-right: 5px;")
                 | Profile
-              a.btn.btn-danger.btn-sm(href='/logout')
+              a.btn.btn-danger.btn-sm(href='/erp/logout')
                 i.fa.fa-sign-out(style="margin-right: 5px;")
                 | Logout

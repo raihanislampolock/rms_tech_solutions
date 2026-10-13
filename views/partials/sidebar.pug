@@ -189,6 +189,24 @@ aside.main-sidebar
       background: rgba(88, 13, 180, 0.08) !important;
       color: #ffffff !important;
     }
+
+    .sidebar-home-item > a {
+      transition: transform 0.2s ease, background-color 0.2s ease,
+        box-shadow 0.2s ease, color 0.2s ease;
+    }
+
+    .sidebar-home-item > a:hover,
+    .sidebar-home-item > a:focus-visible {
+      background: rgba(88, 13, 180, 0.18) !important;
+      box-shadow: 0 0 12px rgba(88, 13, 180, 0.45),
+        inset 0 0 0 1px rgba(167, 139, 250, 0.35);
+      transform: translateX(2px);
+    }
+
+    .sidebar-home-item > a:active {
+      transform: translateX(2px) scale(0.98);
+      box-shadow: 0 0 16px rgba(88, 13, 180, 0.6);
+    }
     
     .sidebar-menu > li > a img {
       transition: transform 0.2s ease, filter 0.2s ease;
@@ -274,8 +292,8 @@ aside.main-sidebar
  
     //- Dynamic Navigation Map Target
     ul#sidebarMenu.sidebar-menu(data-widget='tree')
-      li(class=(activeMenu === 'dashboard' ? 'active' : ''))
-        a(href='/dashboard')
+      li.sidebar-home-item(class=(activeMenu === 'dashboard' ? 'active' : ''))
+        a(href='/erp/dashboard')
           img(
             src='/dist/img/rms-logo.svg', 
             alt='RMS Logo', 
@@ -295,32 +313,32 @@ aside.main-sidebar
       
         ul.treeview-menu
           li(class=(activeMenu === 'rms-media-home' ? 'active' : ''))
-            a(href='/rms-media')
+            a(href='/erp/rms-media')
               i.fa.fa-home(style='width: 14px; margin-right: 8px;')
               | Media Home
       
           li(class=(activeMenu === 'rms-media-music' ? 'active' : ''))
-            a(href='/rms-media/music')
+            a(href='/erp/rms-media/music')
               i.fa.fa-music(style='width: 14px; margin-right: 8px;')
               | Music Library
       
           li(class=(activeMenu === 'rms-media-videos' ? 'active' : ''))
-            a(href='/rms-media/videos')
+            a(href='/erp/rms-media/videos')
               i.fa.fa-video-camera(style='width: 14px; margin-right: 8px;')
               | Video Library
       
           li(class=(activeMenu === 'rms-media-youtube' ? 'active' : ''))
-            a(href='/rms-media/youtube')
+            a(href='/erp/rms-media/youtube')
               i.fa.fa-youtube-play(style='width: 14px; margin-right: 8px;')
               | YouTube
       
           li(class=(activeMenu === 'rms-media-playlists' ? 'active' : ''))
-            a(href='/rms-media/playlists')
+            a(href='/erp/rms-media/playlists')
               i.fa.fa-list(style='width: 14px; margin-right: 8px;')
               | Playlists
       
           li(class=(activeMenu === 'rms-media-downloads' ? 'active' : ''))
-            a(href='/rms-media/downloads')
+            a(href='/erp/rms-media/downloads')
               i.fa.fa-download(style='width: 14px; margin-right: 8px;')
               | Downloads    
           
@@ -341,19 +359,19 @@ aside.main-sidebar
                   i.fa.fa-angle-left.pull-right
               ul.treeview-menu
                 li
-                  a(href='/rms/rms-items')
+                  a(href='/erp/rms/rms-items')
                     img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
                     | Item List Dashboard
                 li
-                  a(href='/rms/website-products')
+                  a(href='/erp/rms/website-products')
                     img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
                     | Website Products
                 li
-                  a(href='/rms/rms-purchase')
+                  a(href='/erp/rms/rms-purchase')
                     img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
                     | Item Purchase Management 
                 li
-                  a(href='/rms/rms-stock')
+                  a(href='/erp/rms/rms-stock')
                     img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
                     | Item Stock & Inventory
                     
@@ -365,7 +383,7 @@ aside.main-sidebar
                   i.fa.fa-angle-left.pull-right
               ul.treeview-menu
                 li
-                  a(href='/rms/rms-quotation')
+                  a(href='/erp/rms/rms-quotation')
                     img(src='/dist/img/quotationdashboard.svg' style='width:12px; margin-right:8px;')
                     | Quotation Dashboard
                     
@@ -377,7 +395,7 @@ aside.main-sidebar
                   i.fa.fa-angle-left.pull-right
               ul.treeview-menu
                 li
-                  a(href='/rms/rms-challan')
+                  a(href='/erp/rms/rms-challan')
                     img(src='/dist/img/deliverydashboard.svg' style='width:12px; margin-right:8px;')
                     | Challan Dashboard  
                     
@@ -389,7 +407,7 @@ aside.main-sidebar
                   i.fa.fa-angle-left.pull-right
               ul.treeview-menu
                 li
-                  a(href='/rms/rms-invoice')
+                  a(href='/erp/rms/rms-invoice')
                     img(src='/dist/img/invocie.svg' style='width:12px; margin-right:8px;')
                     | Invoice Dashboard
 
@@ -410,7 +428,7 @@ aside.main-sidebar
                   i.fa.fa-angle-left.pull-right
               ul.treeview-menu
                 li
-                  a(href='/rms/website-orders')
+                  a(href='/erp/rms/website-orders')
                     img(src='/dist/img/invocie.svg' style='width:12px; margin-right:8px;')
                     | Order List Dashboard 
 
@@ -422,7 +440,7 @@ aside.main-sidebar
                   i.fa.fa-angle-left.pull-right
               ul.treeview-menu
                 li
-                  a(href='/rms/website.admin/customers')
+                  a(href='/erp/rms/website.admin/customers')
                     img(src='/dist/img/invocie.svg' style='width:12px; margin-right:8px;')
                     | Customers Dashboard                    
 

@@ -18,7 +18,7 @@ export class WebsiteController extends Controller {
     public onRegister(): void {
 
         // Website Home
-        this.onGet("/website", [], this.auth.public, this.home);
+        this.onGet("/", [], this.auth.public, this.home);
         this.onGet("/website/products/:slug",[],this.auth.public, this.fproductDetails);
         this.onGet("/website/products",[],this.auth.public, this.products);
         this.onGet("/website/products/details/:id", [], this.auth.public, this.productDetails);

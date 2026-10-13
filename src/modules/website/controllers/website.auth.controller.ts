@@ -53,7 +53,7 @@ export class WebsiteAuthController extends Controller {
     ) {
 
         if (resp.locals.websiteCustomer) {
-            return resp.redirect("/website");
+            return resp.redirect("/");
         }
 
         return resp.view(
@@ -172,7 +172,7 @@ export class WebsiteAuthController extends Controller {
 
         resp.clearCookie("website_token", { path: "/" });
 
-        return resp.redirect("/website");
+        return resp.redirect("/");
 
     }
 
