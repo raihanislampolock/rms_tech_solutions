@@ -1,10 +1,61 @@
-<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M50 5L89 27.5V72.5L50 95L11 72.5V27.5L50 5Z" fill="#2C3E50" stroke="#3C8DBC" stroke-width="4"/>
-  
-  <path d="M35 30H55C62 30 65 34 65 39C65 44 62 48 55 48H35V30Z" stroke="white" stroke-width="5" stroke-linecap="round"/>
-  <path d="M35 48V70M35 48H50L65 70" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  
-  <circle cx="89" cy="27.5" r="4" fill="#3C8DBC"/>
-  <circle cx="11" cy="72.5" r="4" fill="#3C8DBC"/>
-  <circle cx="50" cy="95" r="4" fill="#3C8DBC"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="100%" height="100%">
+  <g id="RMS-Logo">
+    <!-- Left Orange Accent Triangle -->
+    <polygon points="60,380 110,380 110,273" fill="#F49A0E"/>
+
+    <!-- Right Orange Accent Triangle -->
+    <polygon points="340,140 390,215 288,215" fill="#F49A0E"/>
+
+    <!-- Top Letter 'R' -->
+    <path d="M 250,30 
+             L 142,215 
+             L 208,215 
+             L 225,183 
+             L 262,183 
+             L 272,215 
+             L 308,215 
+             L 250,30 Z 
+             M 250,85 
+             L 267,142 
+             L 233,142 
+             Z" 
+          fill="#2C1609" fill-rule="evenodd"/>
+
+    <!-- Bottom Left Letter 'M' -->
+    <path d="M 120,230 
+             L 155,230 
+             L 155,320 
+             L 170,320 
+             L 170,265 
+             L 190,265 
+             L 190,380 
+             L 210,380 
+             L 210,265 
+             L 230,265 
+             L 230,380 
+             L 248,380 
+             L 248,230 
+             L 182,230 
+             L 120,285 
+             Z" 
+          fill="#2C1609"/>
+
+    <!-- Bottom Right Letter 'S' -->
+    <path d="M 258,230 
+             L 358,230 
+             L 410,285 
+             L 440,380 
+             L 258,380 
+             L 258,338 
+             L 388,338 
+             L 370,298 
+             L 258,298 
+             Z 
+             M 258,230 
+             L 358,230 
+             L 358,262 
+             L 258,262 
+             Z" 
+          fill="#2C1609"/>
+  </g>
 </svg>

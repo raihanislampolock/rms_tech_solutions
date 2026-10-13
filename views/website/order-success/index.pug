@@ -2,20 +2,41 @@ extends ../layouts/main
 
 block content
 
-    .container.py-5.text-center
+    section.store-page
 
-        h2.text-success
-            | Order Placed Successfully!
+        .container.py-5
 
-        p.mt-3
-            | Thank you for your order.
+            .row.justify-content-center
 
-        h4.mt-4
-            | Order Number:
-            strong.text-primary
-                | #{orderNumber}
+                .col-lg-6.col-md-8
 
-        a.btn.btn-primary.mt-4(
-            href="/website"
-        )
-            | Continue Shopping
+                    .store-panel.text-center.p-5
+
+                        .d-inline-grid.place-items-center.rounded-circle.mx-auto.mb-4(style="width: 72px; height: 72px; background: rgba(16, 185, 129, 0.15); border: 2px solid var(--tech-emerald); color: var(--tech-emerald); font-size: 2rem; box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);")
+                            i.fa-solid.fa-check
+
+                        span.eyebrow Order Confirmed
+                        h1.text-white.h2.mt-2 Order Placed Successfully!
+
+                        p.text-secondary.mt-3
+                            | Thank you for choosing RMS Tech Solutions. Your hardware requisition has been registered and our team is preparing your dispatch.
+
+                        .p-3.rounded-3.my-4(style="background: rgba(15, 23, 42, 0.8); border: 1px dashed rgba(56, 189, 248, 0.3);")
+                            span.small.text-secondary.d-block Order Reference Number
+                            strong.text-cyan.fs-4.font-monospace= orderNumber
+
+                        p.small.text-muted
+                            | Keep this order number and your checkout phone number handy to track real-time delivery status.
+
+                        .d-flex.flex-column.flex-sm-row.gap-3.justify-content-center.mt-4
+                            a.btn.btn-tech-primary(
+                                href=`/website/track-order?orderNumber=${encodeURIComponent(orderNumber)}`
+                            )
+                                i.fa-solid.fa-location-dot.me-2
+                                | Track This Order
+
+                            a.btn.btn-tech-outline(
+                                href="/website/products"
+                            )
+                                i.fa-solid.fa-server.me-2
+                                | Continue Shopping

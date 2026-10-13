@@ -4,6 +4,55 @@ import { IWebsiteOrderRepository, IWebsiteOrder, IWebsiteOrderItem } from "../in
 export class WebsiteOrderRepository
 implements IWebsiteOrderRepository {
 
+    public async trackOrder(orderNumber: string, phone: string): Promise<any> {
+
+        try {
+
+            const normalizedPhone = phone.replace(/\D/g, "");
+            if (!normalizedPhone) {
+                return null;
+            }
+
+            const result = await AppDataSource.query(
+                `
+                SELECT
+                    wo."orderNumber",
+                    wo."customerName",
+                    wo.status,
+                    wo."grandTotal",
+                    wo."createdAt",
+                    wo."updatedAt",
+                    COALESCE(
+                        json_agg(
+                            json_build_object(
+                                'itemName', woi."itemName",
+                                'quantity', woi.quantity
+                            )
+                        ) FILTER (WHERE woi.id IS NOT NULL),
+                        '[]'::json
+                    ) AS items
+                FROM website_order wo
+                LEFT JOIN website_order_items woi
+                    ON woi."orderId" = wo.id
+                WHERE UPPER(TRIM(wo."orderNumber")) = UPPER(TRIM($1))
+                    AND regexp_replace(COALESCE(wo.phone, ''), '[^0-9]', '', 'g') = $2
+                GROUP BY wo.id
+                LIMIT 1
+                `,
+                [orderNumber, normalizedPhone]
+            );
+
+            return result[0] || null;
+
+        } catch (error) {
+
+            console.error("Error tracking website order:", error);
+            throw new Error("Failed to look up order tracking details.");
+
+        }
+
+    }
+
     private async generateOrderNumber(
         manager: any
     ): Promise<string> {

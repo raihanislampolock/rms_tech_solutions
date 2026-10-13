@@ -1,29 +1,47 @@
-.col-lg-3.col-md-6.mb-4
+div(class=isSlider ? 'swiper-slide' : 'col-xl-3 col-lg-4 col-md-6')
 
-    .card.product-card.h-100.shadow-sm.border-0
+    article.card.product-card.h-100
 
-        img.card-img-top(
-            src=product.files && product.files !== '' ? product.files : 'dist/img/products/no-image.png'
-            alt=product.itemName
-        )
+        a.product-image-wrap(href=product.slug ? '/website/products/' + product.slug : '/website/products/details/' + product.id aria-label=`View ${product.itemName}`)
+            img.card-img-top(
+                src=product.files && product.files !== '' ? product.files : '/dist/img/products/no-image.png'
+                alt=product.itemName
+                loading="lazy"
+            )
+
+            if Number(product.availableQuantity) > 0
+                span.product-stock.product-stock-in
+                    span.status-pulse.me-1
+                    | In Stock
+            else
+                span.product-stock.product-stock-out Out of Stock
 
         .card-body.d-flex.flex-column
 
-            h5.card-title= product.itemName
+            .d-flex.justify-content-between.align-items-center.mb-2
+                if product.itemType
+                    span.product-category= product.itemType
+                else
+                    span.product-category IT Equipment
 
-            if product.itemModel
-                p.text-muted.mb-2
-                    | Model: #{product.itemModel}
+                if product.itemModel
+                    span.product-model= product.itemModel
 
-            h4.text-primary.mb-3
-                | ৳ #{product.itemPrice}
+            h5.card-title
+                a(href=product.slug ? '/website/products/' + product.slug : '/website/products/details/' + product.id)= product.itemName
 
-            if Number(product.availableQuantity) > 0
-                span.badge.bg-success.mb-3 In Stock
-            else
-                span.badge.bg-danger.mb-3 Out of Stock
+            .product-card-bottom.mt-auto
+                .product-price
+                    small Starting at
+                    strong ৳ #{Number(product.itemPrice).toLocaleString("en-BD")}
 
-            a.btn.btn-rms.mt-auto(
-                href=`/website/products/${product.slug || product.id}`
-            )
-                | View Details
+                .d-flex.align-items-center.gap-2
+                    if Number(product.availableQuantity) > 0
+                        form(method="POST" action="/website/cart/add")
+                            input(type="hidden" name="id" value=product.id)
+                            input(type="hidden" name="quantity" value="1")
+                            button.btn.product-add(type="submit" aria-label=`Add ${product.itemName} to cart` title="Add to Cart")
+                                i.fa-solid.fa-cart-plus
+                    
+                    a.btn.btn-product-detail(href=product.slug ? '/website/products/' + product.slug : '/website/products/details/' + product.id aria-label=`View specifications of ${product.itemName}` title="View Specifications")
+                        i.fa-solid.fa-arrow-right

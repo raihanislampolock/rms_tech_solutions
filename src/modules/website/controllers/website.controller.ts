@@ -1,15 +1,18 @@
 import { Controller } from "../../../core/Controller";
 import { NextFunc, HttpRequest, HttpResponse } from "../../../core/Types";
 import { WebsiteProductService } from "../services/website.product.service";
+import { WebsiteOrderService } from "../services/website.order.service";
 
 export class WebsiteController extends Controller {
 
     private websiteProductService: WebsiteProductService;
+    private websiteOrderService: WebsiteOrderService;
     private auth = { private: true, public: false };
 
     constructor() {
         super();
         this.websiteProductService = this.getService("WebsiteProductService");
+        this.websiteOrderService = this.getService("WebsiteOrderService");
     }
 
     public onRegister(): void {
@@ -20,6 +23,155 @@ export class WebsiteController extends Controller {
         this.onGet("/website/products",[],this.auth.public, this.products);
         this.onGet("/website/products/details/:id", [], this.auth.public, this.productDetails);
         this.onGet("/website/order-success/:orderNumber",[],false, this.orderSuccess);
+        this.onGet("/website/track-order", [], false, this.trackOrderPage);
+        this.onPost("/website/track-order", [], false, this.trackOrder);
+        this.onGet("/rms/website-products", [], this.auth.private, this.manageWebsiteProducts);
+        this.onPost("/rms/website-products/:itemId", [], this.auth.private, this.saveWebsiteProduct);
+
+    }
+
+    public trackOrderPage(req: HttpRequest, resp: HttpResponse) {
+
+        return resp.view("website/track-order/index", {
+            title: "Track your order | RMS Tech Solutions",
+            page: "track-order",
+            orderNumber: String(req.query.orderNumber || ""),
+            order: null,
+            trackingError: ""
+        });
+
+    }
+
+    public async trackOrder(req: HttpRequest, resp: HttpResponse) {
+
+        const orderNumber = String(req.body.orderNumber || "").trim();
+        const phone = String(req.body.phone || "").trim();
+
+        if (!orderNumber || !phone) {
+            return resp.status(400).view("website/track-order/index", {
+                title: "Track your order | RMS Tech Solutions",
+                page: "track-order",
+                orderNumber,
+                order: null,
+                trackingError: "Enter both your order number and the phone number used at checkout."
+            });
+        }
+
+        try {
+
+            const order = await this.websiteOrderService.trackOrder(orderNumber, phone);
+
+            return resp.status(order ? 200 : 404).view("website/track-order/index", {
+                title: "Track your order | RMS Tech Solutions",
+                page: "track-order",
+                orderNumber,
+                order,
+                trackingError: order
+                    ? ""
+                    : "We couldn’t find an order matching those details. Check the order number and checkout phone number and try again."
+            });
+
+        } catch (error) {
+
+            console.error("Website order tracking error:", error);
+            return resp.status(500).view("website/track-order/index", {
+                title: "Track your order | RMS Tech Solutions",
+                page: "track-order",
+                orderNumber,
+                order: null,
+                trackingError: "We couldn’t check your order right now. Please try again in a moment."
+            });
+
+        }
+
+    }
+
+    public async manageWebsiteProducts(req: HttpRequest, resp: HttpResponse) {
+
+        const search = String(req.query.search || "").trim();
+        const requestedPage = Number(req.query.page || 1);
+        const page = Number.isFinite(requestedPage) && requestedPage > 0
+            ? Math.floor(requestedPage)
+            : 1;
+
+        try {
+
+            const result = await this.websiteProductService.getManageProducts(search, page, 20);
+
+            return resp.view("rms/website-products/index", {
+                title: "Website Products",
+                products: result.data,
+                pagination: result,
+                search,
+                saved: req.query.saved === "1",
+                error: this.getWebsiteProductError(String(req.query.error || ""))
+            });
+
+        } catch (error) {
+
+            console.error("Website product management page error:", error);
+            return resp.status(500).send("Unable to load website products. Please try again.");
+
+        }
+
+    }
+
+    public async saveWebsiteProduct(req: HttpRequest, resp: HttpResponse) {
+
+        const itemId = Number(req.params.itemId);
+        const search = String(req.body.search || "").trim();
+        const requestedPage = Number(req.body.page || 1);
+        const page = Number.isFinite(requestedPage) && requestedPage > 0
+            ? Math.floor(requestedPage)
+            : 1;
+
+        if (!Number.isSafeInteger(itemId) || itemId <= 0) {
+            return resp.status(400).send("Invalid ERP item.");
+        }
+
+        try {
+
+            await this.websiteProductService.saveWebsiteProduct(
+                itemId,
+                String(req.body.slug || ""),
+                req.body.websiteVisible === "true",
+                req.body.featured === "true"
+            );
+
+            return resp.redirect(
+                `/rms/website-products?search=${encodeURIComponent(search)}&page=${page}&saved=1`
+            );
+
+        } catch (error) {
+
+            console.error("Website product settings save error:", error);
+            const message = error instanceof Error ? error.message : "";
+            const errorCode = message.includes("already in use")
+                ? "slug-used"
+                : message.includes("must also be visible")
+                    ? "featured-hidden"
+                    : message.includes("valid product URL")
+                        ? "invalid-slug"
+                        : "save";
+
+            return resp.redirect(
+                `/rms/website-products?search=${encodeURIComponent(search)}&page=${page}&error=${errorCode}`
+            );
+
+        }
+
+    }
+
+    private getWebsiteProductError(errorCode: string): string {
+
+        const messages: { [key: string]: string } = {
+            "slug-used": "That product URL is already in use. Choose a different slug.",
+            "featured-hidden": "A featured product must also be visible on the website.",
+            "invalid-slug": "Enter a valid product URL slug using letters, numbers, or hyphens.",
+            save: "The product settings could not be saved. Please try again."
+        };
+
+        return messages[errorCode] || "";
 
     }
 

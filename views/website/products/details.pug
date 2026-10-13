@@ -2,66 +2,101 @@ extends ../layouts/main
 
 block content
 
-    .container.py-5
+    section.store-page
 
-        .row
+        .container
 
-            .col-md-5
+            p.mb-4
+                a.section-link(href="/website/products")
+                    i.fa-solid.fa-arrow-left.me-2
+                    | Back to Hardware Catalog
 
-                img.img-fluid(
-                    src=product.files || '/dist/img/products/no-image.png'
-                    alt=product.itemName
-                )
+            .row.g-5.align-items-start
 
-            .col-md-7
+                .col-lg-6
+                    .product-detail-image
+                        img.img-fluid(
+                            src=product.files || '/dist/img/products/no-image.png'
+                            alt=product.itemName
+                        )
 
-                h2= product.itemName
+                .col-lg-6
+                    if product.itemType
+                        span.eyebrow
+                            i.fa-solid.fa-tag.me-1
+                            = product.itemType
+                    else
+                        span.eyebrow
+                            i.fa-solid.fa-microchip.me-1
+                            | Enterprise IT Hardware
 
-                if product.itemModel
-                    p.text-muted
-                        | Model: #{product.itemModel}
+                    h1.mt-2.mb-2.text-white= product.itemName
 
-                h3.text-primary
-                    | ৳ #{product.itemPrice}
+                    if product.itemModel
+                        .d-flex.align-items-center.gap-2.mb-3
+                            span.text-secondary.small Model:
+                            span.tech-chip= product.itemModel
 
-                if Number(product.availableQuantity) > 0
-                    span.badge.bg-success In Stock
-                else
-                    span.badge.bg-danger Out of Stock
+                    .d-flex.align-items-center.gap-3.my-3
+                        span.detail-price ৳ #{Number(product.itemPrice).toLocaleString("en-BD")}
+                        if Number(product.availableQuantity) > 0
+                            span.product-stock.product-stock-in.position-static
+                                span.status-pulse.me-1
+                                | #{product.availableQuantity} Units In Stock
+                        else
+                            span.product-stock.product-stock-out.position-static
+                                | Out of stock
 
-                hr
+                    p.small.text-secondary.mb-4
+                        i.fa-solid.fa-receipt.me-1.text-cyan
+                        | Price includes applicable standard commercial invoice. Corporate VAT challan available on request.
 
-                if product.itemConfigurations
-                    p
-                        strong Configuration:
-                        br
-                        = product.itemConfigurations
+                    hr.border-secondary.my-4(style="opacity: 0.2")
 
-                if product.manufactureOrigin
-                    p
-                        strong Origin:
-                        br
-                        = product.manufactureOrigin
+                    if product.itemConfigurations
+                        .mb-3
+                            p.detail-label.mb-1 Hardware Configuration
+                            p.detail-value= product.itemConfigurations
 
-                form(
-                    method="POST"
-                    action="/website/cart/add"
-                )
+                    if product.manufactureOrigin
+                        .mb-4
+                            p.detail-label.mb-1 Country of Origin
+                            p.detail-value= product.manufactureOrigin
 
-                    input(
-                        type="hidden"
-                        name="id"
-                        value=product.id
-                    )
+                    if Number(product.availableQuantity) > 0
+                        form.store-form.d-flex.flex-column.flex-sm-row.align-items-sm-end.gap-3(method="POST" action="/website/cart/add")
+                            input(type="hidden" name="id" value=product.id)
 
-                    input.form-control.mb-3(
-                        type="number"
-                        name="quantity"
-                        value="1"
-                        min="1"
-                        max=product.availableQuantity
-                    )
+                            .mb-0
+                                label.form-label(for="product-quantity") Quantity (Units)
+                                input#product-quantity.form-control(
+                                    type="number"
+                                    name="quantity"
+                                    value="1"
+                                    min="1"
+                                    max=product.availableQuantity
+                                    required
+                                    style="width:120px"
+                                )
 
-                    button.btn.btn-primary(
-                        type="submit"
-                    ) Add To Cart
+                            button.btn.btn-tech-primary.btn-lg(type="submit")
+                                i.fa-solid.fa-cart-plus.me-2
+                                | Add to Cart
+
+                    .row.g-3.mt-4
+                        .col-sm-6
+                            .detail-assurance
+                                i.fa-solid.fa-shield-halved
+                                span 100% Genuine OEM Warranty
+                        .col-sm-6
+                            .detail-assurance
+                                i.fa-solid.fa-truck-fast
+                                span Fast 64-District BD Delivery
+                        .col-sm-6
+                            .detail-assurance
+                                i.fa-solid.fa-file-invoice-dollar
+                                span Corporate VAT Challan Ready
+                        .col-sm-6
+                            .detail-assurance
+                                i.fa-solid.fa-headset
+                                span Engineer Setup Consultation

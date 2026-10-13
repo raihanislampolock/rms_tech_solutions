@@ -23,7 +23,7 @@
         "applicationId" : 47,
         "token" : "5c9b987i51229ternal56p9373ba9d65"
     },
-    "mongoUrl": "mongodb://localhost:27017/patient_report",
+    "mongoUrl": "mongodb://localhost:27017/rms_report",
     "cookieSecret": "P>twUC2.9mNurJN%fW(!esGwua:!e(Pu8bHfTXW grck3g9/J@*W3MuEB,FE#/=m",
     "sessionSecret": "P>twUC2.9mVurJN%fW(!esGwua:!e(Pu8bHfTXW grck3g9/J@*W3MuEB,FE#/=m",
     "authSecret": "TFqA$uc4hu5VV(NS*vF=f3$vaCsw6/3U/w%9yu)Py,#&w)kG2(pAgAP9@)3,uVqt",

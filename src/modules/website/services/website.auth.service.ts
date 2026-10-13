@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import jwt from "jsonwebtoken";
 import fs from "fs";
 
 import { Config } from "../../../core/Config";
@@ -128,7 +129,22 @@ export class WebsiteAuthService {
 
         }
 
-        return customer;
+        return {
+            token: jwt.sign(
+                {
+                    customerId: customer.id,
+                    customerName: customer.customerName,
+                    email: customer.email
+                },
+                APP_CONFIG.authSecret,
+                { expiresIn: "1d" }
+            ),
+            customer: {
+                id: customer.id,
+                customerName: customer.customerName,
+                email: customer.email
+            }
+        };
 
     }
 

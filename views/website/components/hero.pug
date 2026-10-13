@@ -2,67 +2,61 @@ section.hero-section
 
     .container
 
-        .row.align-items-center.min-vh-100
+        .row.align-items-center.g-5
 
             .col-lg-6
 
                 span.hero-badge
-                    i.fa-solid.fa-shield-halved.me-2
-                    | Trusted IT Partner
+                    span.status-pulse
+                    | Enterprise IT Hardware & Infrastructure Partner
 
-                h1.hero-title.mt-4
-
-                    | Enterprise IT Solutions
+                h1.hero-title.mt-3
+                    | Enterprise IT Equipment
                     br
-                    | for Modern Businesses
+                    span Engineered For Performance.
 
-                p.hero-description.mt-4
+                p.hero-description.mt-3
+                    | Direct procurement of Cisco & Mikrotik networking switches, Hikvision 4MP AI surveillance, enterprise rack servers, and commercial workstations across Bangladesh. 100% genuine OEM hardware with official warranty and certified engineer support.
 
-                    | RMS Tech Solutions delivers enterprise networking,
-                    | servers, storage, surveillance, cloud infrastructure,
-                    | and managed IT services tailored to modern organizations.
+                .hero-actions.mt-4
+                    a.btn.btn-tech-primary.btn-lg(href="/website/products")
+                        i.fa-solid.fa-server.me-2
+                        | Explore Hardware Catalog
+                        i.fa-solid.fa-arrow-right.ms-2
 
-                .mt-5
+                    a.btn.btn-hero-secondary.btn-lg(href="#corporate-quote")
+                        i.fa-solid.fa-file-invoice-dollar.me-2
+                        | Request Corporate Quote
 
-                    a.btn.btn-rms.btn-lg.me-3(
-                        href="/website/products"
-                    )
-
-                        i.fa-solid.fa-box-open.me-2
-
-                        | Explore Products
-
-                    a.btn.btn-outline-dark.btn-lg(
-                        href="/website/contact"
-                    )
-
-                        i.fa-solid.fa-paper-plane.me-2
-
-                        | Request a Quote
-
-                .hero-features.mt-5
-
+                .hero-features.mt-4.pt-2
                     .feature
-
-                        i.fa-solid.fa-circle-check.text-success.me-2
-
-                        | 500+ IT Products
-
+                        i.fa-solid.fa-shield-halved.me-2
+                        | 100% Genuine OEM
                     .feature
-
-                        i.fa-solid.fa-circle-check.text-success.me-2
-
-                        | Enterprise Solutions
-
+                        i.fa-solid.fa-truck-fast.me-2
+                        | Nationwide Delivery
                     .feature
+                        i.fa-solid.fa-receipt.me-2
+                        | Corporate VAT Invoicing
+                    .feature
+                        i.fa-solid.fa-headset.me-2
+                        | Certified IT Support
 
-                        i.fa-solid.fa-circle-check.text-success.me-2
+            .col-lg-6.text-center.mt-5.mt-lg-0
+                .hero-visual-wrap
+                    .hero-visual
+                        img.img-fluid(
+                            src="/dist/img/hero/enterprise-hardware.jpg"
+                            alt="RMS Enterprise Server and Network Hardware"
+                        )
 
-                        | Nationwide Support
+                        .hero-floating-card.hero-card-top
+                            span.hero-card-icon
+                                i.fa-solid.fa-network-wired
+                            span
+                                strong Cisco & Mikrotik Ready
+                                small 10G High-Throughput PoE
 
-            .col-lg-6.text-center
-
-                img.img-fluid(
-                    src="/dist/img/hero/server.png"
-                    alt="Enterprise IT Solutions"
-                )
+                        .hero-floating-card.hero-card-bottom
+                            i.fa-solid.fa-circle-check.me-2
+                            | 100% Genuine OEM Hardware & Warranty

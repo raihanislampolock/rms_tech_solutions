@@ -31,4 +31,26 @@ export class WebsiteProductService {
 
     }
 
+    public async getManageProducts(search: string, page: number, limit: number): Promise<any> {
+
+        return await this.websiteProductRepository.getManageProducts(search, page, limit);
+
+    }
+
+    public async saveWebsiteProduct(
+        itemId: number,
+        slug: string,
+        websiteVisible: boolean,
+        featured: boolean
+    ): Promise<void> {
+
+        return await this.websiteProductRepository.saveWebsiteProduct(
+            itemId,
+            slug,
+            websiteVisible,
+            featured
+        );
+
+    }
+
 }

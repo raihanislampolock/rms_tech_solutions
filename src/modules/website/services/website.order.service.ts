@@ -48,6 +48,12 @@ export class WebsiteOrderService {
 
     }
 
+    public async trackOrder(orderNumber: string, phone: string): Promise<any> {
+
+        return await this.orderRepository.trackOrder(orderNumber, phone);
+
+    }
+
     public async getAll(searchStr: string, page: number, limit: number): Promise<{
 
         data: IWebsiteOrder[];

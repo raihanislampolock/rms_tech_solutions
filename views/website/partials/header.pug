@@ -1,64 +1,88 @@
-nav.navbar.navbar-expand-lg.navbar-light.bg-white.shadow-sm.sticky-top
+.store-topbar
+    .container
+        .d-flex.justify-content-between.align-items-center
+            .store-topbar-highlight
+                span.status-pulse.me-1
+                strong.text-white RMS Tech Solutions
+                span.text-muted.mx-1 |
+                span Authorized Enterprise IT Hardware & Infrastructure Provider
+
+            .d-flex.align-items-center.gap-3
+                a(href="tel:+8801933124912" aria-label="Call IT Sales Hotline")
+                    i.fa-solid.fa-headset.me-1
+                    | Hotline: +880 1933-124912
+                span.text-muted |
+                a(href="/website/track-order")
+                    i.fa-solid.fa-truck-fast.me-1
+                    | Track Order
+
+nav.navbar.navbar-expand-lg.navbar-dark.sticky-top.store-nav
 
     .container
 
-        a.navbar-brand(href="/website")
+        a.navbar-brand.d-flex.align-items-center(href="/website" aria-label="RMS Tech Solutions home")
+            img(src="/dist/img/rms-logo.svg" alt="RMS Tech Solutions" height="42")
+            .d-flex.flex-column.ms-2
+                span.brand-title RMS TECH SOLUTIONS
+                span.brand-subtitle Enterprise IT Equipment
 
-            img(
-                src="/dist/img/rms-logo.svg"
-                alt="RMS Tech Solutions"
-                height="45"
-            )
-
-        button.navbar-toggler(
+        button.navbar-toggler.border-0(
             type="button"
             data-bs-toggle="collapse"
             data-bs-target="#navbar"
+            aria-controls="navbar"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
         )
-
-            span.navbar-toggler-icon
+            i.fa-solid.fa-bars-staggered.text-white.fs-4
 
         .collapse.navbar-collapse#navbar
 
-            ul.navbar-nav.ms-auto.align-items-lg-center
+            ul.navbar-nav.ms-auto.align-items-lg-center.gap-lg-1
 
                 li.nav-item
-                    a.nav-link(
-                        href="/website"
-                        class=page=="home" ? "active" : ""
-                    ) Home
+                    a.nav-link(href="/website" class=page=="home" ? "active" : "")
+                        i.fa-solid.fa-house.me-1.d-lg-none
+                        | Home
 
                 li.nav-item
-                    a.nav-link(
-                        href="/website/products"
-                    ) Products
+                    a.nav-link(href="/website/products" class=page=="products" ? "active" : "")
+                        i.fa-solid.fa-server.me-1.d-lg-none
+                        | Hardware Catalog
 
                 li.nav-item
-                    a.nav-link(
-                        href="/website/services"
-                    ) Services
+                    a.nav-link(href="/website#why-rms")
+                        i.fa-solid.fa-shield-halved.me-1.d-lg-none
+                        | Enterprise Solutions
 
                 li.nav-item
-                    a.nav-link(
-                        href="/website/projects"
-                    ) Projects
+                    a.nav-link(href="/website/track-order" class=page=="track-order" ? "active" : "")
+                        i.fa-solid.fa-location-dot.me-1.d-lg-none
+                        | Track Order
 
-                li.nav-item
-                    a.nav-link(
-                        href="/website/about"
-                    ) About
+                li.nav-item.ms-lg-2
+                    a.store-cart-link(href="/website/cart" aria-label=`Cart, ${cartItemCount || 0} items, ৳ ${Number(cartTotal || 0).toLocaleString("en-BD")}`)
+                        span.store-cart-icon
+                            i.fa-solid.fa-bag-shopping
+                            if cartItemCount
+                                span.store-cart-count= cartItemCount
+                        span.store-cart-copy
+                            strong Cart
+                            small ৳ #{Number(cartTotal || 0).toLocaleString("en-BD")}
 
-                li.nav-item
-                    a.nav-link(
-                        href="/website/contact"
-                    ) Contact
+                if websiteCustomer
+                    li.nav-item.ms-lg-2
+                        span.nav-link.store-customer
+                            i.fa-solid.fa-circle-user.me-1.text-cyan
+                            | #{websiteCustomer.customerName}
 
-                li.nav-item.ms-lg-3
+                    li.nav-item
+                        a.nav-link.store-login(href="/website/logout")
+                            i.fa-solid.fa-arrow-right-from-bracket.me-1
+                            | Sign out
 
-                    a.btn.btn-rms(
-                        href="/website/login"
-                    )
-
-                        i.fa-solid.fa-user.me-2
-
-                        | Login
+                else
+                    li.nav-item.ms-lg-2
+                        a.nav-link.store-login(href="/website/login")
+                            i.fa-regular.fa-user.me-1
+                            | Portal Sign In

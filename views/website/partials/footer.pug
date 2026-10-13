@@ -1,7 +1,76 @@
-footer.bg-dark.text-white.py-4.mt-5
+footer.store-footer
 
-    .container.text-center
+    .container
 
-        p.mb-0
+        .row.g-5
 
-            | © 2026 RMS Tech Solutions.
+            .col-lg-4
+                a.navbar-brand.d-flex.align-items-center(href="/website" aria-label="RMS Tech Solutions home")
+                    img(src="/dist/img/rms-logo.svg" alt="RMS Tech Solutions" height="42")
+                    .d-flex.flex-column.ms-2
+                        span.brand-title RMS TECH SOLUTIONS
+                        span.brand-subtitle Enterprise IT Equipment
+
+                p.footer-copy.mt-3
+                    | Bangladesh’s trusted provider of enterprise IT hardware, Cisco & Mikrotik networking switches, Hikvision AI surveillance systems, rack servers, and commercial workstations.
+
+                .d-flex.flex-column.gap-2.mt-3
+                    a.d-flex.align-items-center.gap-2.text-light(href="tel:+8801933124912")
+                        i.fa-solid.fa-phone.text-cyan
+                        span Hotline: +880 1933-124912
+                    a.d-flex.align-items-center.gap-2.text-light(href="mailto:rmstechsolutionsbd@gmail.com")
+                        i.fa-solid.fa-envelope.text-cyan
+                        span rmstechsolutionsbd@gmail.com
+                    .d-flex.align-items-center.gap-2.text-secondary
+                        i.fa-solid.fa-location-dot.text-cyan
+                        span Dhaka, Bangladesh
+
+            .col-lg-3.col-md-4.col-sm-6
+                h4.footer-links-title Hardware Divisions
+                .footer-links
+                    a(href="/website/products?search=Switch") Enterprise PoE Switches
+                    a(href="/website/products?search=Camera") Hikvision CCTV & Cameras
+                    a(href="/website/products?search=NVR") 4K NVRs & Storage
+                    a(href="/website/products?search=Phone") Fanvil VoIP IP Phones
+                    a(href="/website/products?search=Monitor") Workstation Monitors
+                    a(href="/website/products?search=Rack") Server Racks & UPS
+
+            .col-lg-2.col-md-4.col-sm-6
+                h4.footer-links-title Quick Links
+                .footer-links
+                    a(href="/website") Home
+                    a(href="/website/products") Full Catalog
+                    a(href="/website/track-order") Track Your Order
+                    a(href="/website/cart") Your Cart
+                    if websiteCustomer
+                        a(href="/website/logout") Customer Sign Out
+                    else
+                        a(href="/website/login") Customer Portal Login
+                        a(href="/website/register") Create Account
+
+            .col-lg-3.col-md-4
+                h4.footer-links-title Corporate Procurement
+                p.small.text-secondary
+                    | Need custom bill-of-materials, VAT challans, or bulk commercial quotations? Our corporate team is ready to assist.
+                a.btn.btn-tech-outline.btn-sm.w-100.mt-2(href="tel:+8801933124912")
+                    i.fa-solid.fa-headset.me-1
+                    | Talk to IT Specialist
+
+        hr
+
+        .row.align-items-center.gy-3
+            .col-md-6
+                .footer-badges
+                    span.footer-badge-pill
+                        i.fa-solid.fa-shield-halved
+                        | 100% Genuine OEM
+                    span.footer-badge-pill
+                        i.fa-solid.fa-receipt
+                        | VAT Invoice Ready
+                    span.footer-badge-pill
+                        i.fa-solid.fa-truck-fast
+                        | 64 Districts Delivery
+
+            .col-md-6.text-md-end
+                p.mb-0.footer-note
+                    | © 2026 RMS Tech Solutions. All rights reserved. Powering Modern IT Infrastructure.

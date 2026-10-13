@@ -4,28 +4,230 @@ block content
 
     include ../components/hero
 
-    section.py-5
+    section.store-trust-strip
 
         .container
 
+            .row.g-3
+
+                .col-lg-3.col-sm-6
+                    .trust-item
+                        span.trust-icon
+                            i.fa-solid.fa-certificate
+                        span
+                            strong 100% Genuine OEM
+                            small Direct Cisco, Hikvision & Fanvil
+
+                .col-lg-3.col-sm-6
+                    .trust-item
+                        span.trust-icon
+                            i.fa-solid.fa-file-invoice-dollar
+                        span
+                            strong Corporate & B2B Invoicing
+                            small VAT Challan & Tender Billing
+
+                .col-lg-3.col-sm-6
+                    .trust-item
+                        span.trust-icon
+                            i.fa-solid.fa-network-wired
+                        span
+                            strong Certified IT Support
+                            small Network planning & setup advice
+
+                .col-lg-3.col-sm-6
+                    .trust-item
+                        span.trust-icon
+                            i.fa-solid.fa-truck-fast
+                        span
+                            strong Rapid BD Delivery
+                            small Secure dispatch to all 64 districts
+
+    //- Enterprise Hardware Categories Section
+    section.store-section.categories-section
+        .container
             .text-center.mb-5
+                span.eyebrow
+                    i.fa-solid.fa-layer-group.me-1
+                    | Hardware Divisions
+                h2.section-title Enterprise IT Infrastructure Solutions
+                p.section-subtitle.mx-auto
+                    | Sourcing mission-critical hardware for modern corporate networks, data centers, surveillance hubs, and executive workstations.
 
-                h2.fw-bold Featured Products
+            .row.g-4
+                .col-lg-4.col-md-6
+                    a.category-card(href="/website/products?search=Switch")
+                        .category-icon
+                            i.fa-solid.fa-network-wired
+                        h3 Enterprise Networking
+                        p Cisco, Mikrotik & Managed PoE Switches, SFP fiber modules, patch panels and enterprise routing.
+                        span.category-card-link
+                            | View Network Gear
+                            i.fa-solid.fa-arrow-right.ms-1
 
-                p.text-muted
-                    | Explore our latest enterprise IT solutions.
+                .col-lg-4.col-md-6
+                    a.category-card(href="/website/products?search=Camera")
+                        .category-icon
+                            i.fa-solid.fa-video
+                        h3 AI CCTV & Surveillance
+                        p Hikvision Smart Hybrid Light 4MP IP cameras, Dome & Bullet cameras, and 4K Network Video Recorders.
+                        span.category-card-link
+                            | View Surveillance
+                            i.fa-solid.fa-arrow-right.ms-1
 
-            .row
+                .col-lg-4.col-md-6
+                    a.category-card(href="/website/products?search=Phone")
+                        .category-icon
+                            i.fa-solid.fa-phone-volume
+                        h3 VoIP & IP Telephony
+                        p Fanvil PoE IP phones, business communication stations, and corporate PBX infrastructure.
+                        span.category-card-link
+                            | View IP Phones
+                            i.fa-solid.fa-arrow-right.ms-1
 
-                if featuredProducts && featuredProducts.length
+                .col-lg-4.col-md-6
+                    a.category-card(href="/website/products?search=Monitor")
+                        .category-icon
+                            i.fa-solid.fa-display
+                        h3 Displays & Workstations
+                        p High-refresh IPS monitors, commercial display panels, and high-performance workstation towers.
+                        span.category-card-link
+                            | View Displays
+                            i.fa-solid.fa-arrow-right.ms-1
 
-                    each product in featuredProducts
+                .col-lg-4.col-md-6
+                    a.category-card(href="/website/products?search=Server")
+                        .category-icon
+                            i.fa-solid.fa-server
+                        h3 Servers & Storage (NAS/SAN)
+                        p Rackmount enterprise servers, Synology NAS storage solutions, enterprise HDDs, SSDs and RAM.
+                        span.category-card-link
+                            | View Server Gear
+                            i.fa-solid.fa-arrow-right.ms-1
 
-                        include ../components/product-card
+                .col-lg-4.col-md-6
+                    a.category-card(href="/website/products?search=Rack")
+                        .category-icon
+                            i.fa-solid.fa-battery-three-quarters
+                        h3 Power & Server Racks
+                        p Online/Offline UPS, server racks, wall-mount enclosures, and certified CAT-6 structured cabling.
+                        span.category-card-link
+                            | View Infrastructure
+                            i.fa-solid.fa-arrow-right.ms-1
 
-                else
+    //- Featured Products Section
+    section.store-section.featured-section
+        .container
+            .section-heading
+                div
+                    span.eyebrow
+                        i.fa-solid.fa-microchip.me-1
+                        | In-Stock Hardware
+                    h2 Featured Equipment
+                    p.text-muted.mb-0
+                        | High-demand networking, surveillance, and workstation hardware ready for immediate deployment.
 
-                    .col-12.text-center
+                .d-flex.align-items-center.gap-3
+                    a.section-link(href="/website/products")
+                        span.d-none.d-sm-inline Full Catalog
+                        i.fa-solid.fa-arrow-right.ms-1
 
-                        h5.text-muted
-                            | No featured products available.
+                    if featuredProducts && featuredProducts.length
+                        .slider-nav-btns.d-flex.align-items-center.gap-2
+                            button.slider-btn.featured-prev(type="button" aria-label="Previous hardware product" title="Previous product")
+                                i.fa-solid.fa-chevron-left
+                            button.slider-btn.featured-next(type="button" aria-label="Next hardware product" title="Next product")
+                                i.fa-solid.fa-chevron-right
+
+            if featuredProducts && featuredProducts.length
+                - const isSlider = true
+                .featured-slider-container.mt-4
+                    .swiper.featured-swiper
+                        .swiper-wrapper
+                            each product in featuredProducts
+                                include ../components/product-card
+
+                    .featured-slider-pagination.mt-4
+                        .swiper-pagination.featured-pagination
+
+            else
+                .row.mt-4
+                    .col-12
+                        .empty-featured
+                            span.trust-icon
+                                i.fa-solid.fa-box-open
+                            h3 Hardware Catalog is Being Updated
+                            p.mb-0 Contact our sales team for custom procurement orders.
+                            a.btn.btn-rms.mt-3(href="/website/products") Browse All Products
+
+    //- Why Choose RMS Section
+    section.store-section.why-section#why-rms
+        .container
+            .row.align-items-center.g-5
+                .col-lg-5
+                    span.eyebrow
+                        i.fa-solid.fa-shield-halved.me-1
+                        | The RMS Enterprise Advantage
+                    h2 Engineering-Grade Procurement. Zero Guesswork.
+                    p.mt-3
+                        | Whether you’re deploying a corporate office network, outfitting a branch with AI surveillance, or building a high-throughput server room, RMS Tech Solutions delivers certified enterprise hardware backed by dedicated technical specialists.
+
+                    .d-flex.flex-column.gap-3.mt-4
+                        .d-flex.align-items-center.gap-3
+                            i.fa-solid.fa-circle-check.text-cyan.fs-5
+                            span.text-light 100% Brand-New Hardware with Official OEM Serial Verification
+                        .d-flex.align-items-center.gap-3
+                            i.fa-solid.fa-circle-check.text-cyan.fs-5
+                            span.text-light Compliant B2B Tax Invoices, VAT Challans & Government Tenders
+                        .d-flex.align-items-center.gap-3
+                            i.fa-solid.fa-circle-check.text-cyan.fs-5
+                            span.text-light Technical Guidance & BOM Verification by Certified Engineers
+
+                    a.btn.btn-tech-outline.mt-4.d-inline-flex(href="/website/products")
+                        | Find Your Next Hardware Solution
+                        i.fa-solid.fa-arrow-right.ms-2
+
+                .col-lg-7
+                    .benefit-grid
+                        article.benefit-card
+                            span.benefit-icon
+                                i.fa-solid.fa-certificate
+                            h3 Official Brand Partners
+                            p Authentic Hikvision, Cisco, Fanvil, Dell & Mikrotik hardware with manufacturer warranties.
+
+                        article.benefit-card
+                            span.benefit-icon
+                                i.fa-solid.fa-receipt
+                            h3 Corporate Tender & VAT Ready
+                            p Structured paperwork, formal quotations, and full regulatory compliance for corporate buyers.
+
+                        article.benefit-card
+                            span.benefit-icon
+                                i.fa-solid.fa-headset
+                            h3 Dedicated Support Engineers
+                            p Certified IT engineers available to assist with product compatibility and network setup.
+
+                        article.benefit-card
+                            span.benefit-icon
+                                i.fa-solid.fa-truck-fast
+                            h3 Rapid Nationwide Logistics
+                            p Secure anti-static packaging delivered across Dhaka and all 64 districts in Bangladesh.
+
+    //- Corporate Quotation Banner Section
+    section.store-section.py-4#corporate-quote
+        .container
+            .corporate-banner
+                .row.align-items-center.g-4
+                    .col-lg-8
+                        span.tech-badge.mb-3
+                            i.fa-solid.fa-building.me-1
+                            | B2B Corporate Procurement
+                        h2 Setting Up An Office, Data Center, or Surveillance Grid?
+                        p.mt-2
+                            | Get customized bulk pricing, formal tender quotations with VAT challans, and dedicated account management from RMS Tech Solutions.
+                    .col-lg-4.text-lg-end
+                        .d-flex.flex-column.flex-sm-row.gap-3.justify-content-lg-end
+                            a.btn.btn-tech-primary.btn-lg(href="tel:+8801933124912")
+                                i.fa-solid.fa-phone.me-2
+                                | Call Sales Hotline
+                            a.btn.btn-tech-outline.btn-lg(href="/website/products")
+                                | View Products

@@ -81,8 +81,9 @@ export class WebsiteCartController extends Controller {
 
         for (const item of cart.items) {
 
-            item.subtotal =
-                item.itemPrice * item.quantity;
+            item.itemPrice = Number(item.itemPrice);
+            item.quantity = Number(item.quantity);
+            item.subtotal = item.itemPrice * item.quantity;
 
             grandTotal += item.subtotal;
 

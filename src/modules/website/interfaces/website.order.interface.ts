@@ -7,6 +7,8 @@ export interface IWebsiteOrderRepository {
         cart: any
     ): Promise<any>;
 
+    trackOrder(orderNumber: string, phone: string): Promise<any>;
+
 }
 
 export interface IWebsiteOrderRepository {
@@ -85,4 +87,6 @@ export interface IWebsiteOrderRepository {
         id: number,
         updateData: Partial<IWebsiteOrder>
     ): Promise<any>;
+
+    trackOrder(orderNumber: string, phone: string): Promise<any>;
 }

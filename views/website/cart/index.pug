@@ -2,123 +2,103 @@ extends ../layouts/main
 
 block content
 
-    .container.py-5
+    section.store-page
 
-        h2.mb-4 Shopping Cart
+        .container
 
-        if products.length
+            .page-heading
+                span.eyebrow
+                    i.fa-solid.fa-bag-shopping.me-1
+                    | Order Review
+                h1.mt-2 Shopping Cart
+                p Review selected hardware and equipment quantities before proceeding to checkout.
 
-            .table-responsive
+            if products && products.length
 
-                table.table.table-bordered.align-middle
+                .row.g-4.align-items-start
 
-                    thead.table-light
+                    .col-lg-8
+                        .store-panel.cart-items-panel
+                            .store-panel-header.cart-items-header
+                                h2 Selected Hardware Items
+                                span #{products.length} Products
 
-                        tr
-
-                            th Image
-                            th Product
-                            th Price
-                            th Qty
-                            th Subtotal
-                            th Action
-
-                    tbody
-
-                        each product in products
-
-                            tr
-
-                                td(style="width:120px")
-
-                                    img(
-                                        src=product.files
-                                        style="width:90px;height:90px;object-fit:contain;"
-                                    )
-
-                                td
-
-                                    strong= product.itemName
-
-                                    if product.itemModel
-
-                                        br
-
-                                        small.text-muted= product.itemModel
-
-                                td
-                                    | ৳ #{product.itemPrice}
-
-                                td
-
-                                    form(
-                                        method="POST"
-                                        action="/website/cart/update"
-                                    )
-                                
-                                        input(
-                                            type="hidden"
-                                            name="id"
-                                            value=product.id
-                                        )
-                                
-                                        input.form-control(
-                                            type="number"
-                                            name="quantity"
-                                            value=product.quantity
-                                            min="1"
-                                        )
-                                
-                                        button.btn.btn-sm.btn-primary.mt-2(
-                                            type="submit"
-                                        )
-                                            | Update
-
-                                td
-                                    | ৳ #{product.subtotal}
-
-                                td
-
-                                    form(
-                                        method="POST"
-                                        action="/website/cart/remove"
-                                    )
-
-                                        input(
-                                            type="hidden"
-                                            name="id"
-                                            value=product.id
+                            .cart-items-list
+                                each product in products
+                                    article.cart-item-row
+                                        img.cart-item-image(
+                                            src=product.files || '/dist/img/products/no-image.png'
+                                            alt=product.itemName
                                         )
 
-                                        button.btn.btn-danger.btn-sm
-                                            | Remove
+                                        .cart-item-info
+                                            h3= product.itemName
+                                            if product.itemModel
+                                                p Model: #{product.itemModel}
+                                            span.cart-item-unit-price Unit Price: ৳ #{Number(product.itemPrice).toLocaleString("en-BD")}
 
-            .row.mt-4
+                                        .cart-item-actions
+                                            form.store-form.cart-quantity-form.d-flex.align-items-center.gap-1(method="POST" action="/website/cart/update")
+                                                input(type="hidden" name="id" value=product.id)
+                                                label.visually-hidden(for=`quantity-${product.id}`) Quantity for #{product.itemName}
+                                                input.form-control.cart-quantity(
+                                                    id=`quantity-${product.id}`
+                                                    type="number"
+                                                    name="quantity"
+                                                    value=product.quantity
+                                                    min="1"
+                                                    required
+                                                    aria-label=`Quantity for ${product.itemName}`
+                                                )
+                                                button.btn.btn-sm.btn-tech-outline(type="submit" aria-label=`Update ${product.itemName} quantity` title="Update Quantity")
+                                                    i.fa-solid.fa-rotate
 
-                .col-md-6
+                                            strong.cart-item-subtotal ৳ #{Number(product.subtotal).toLocaleString("en-BD")}
 
-                    a.btn.btn-outline-primary(
-                        href="/website/products"
-                    )
-                        | Continue Shopping
+                                            form(method="POST" action="/website/cart/remove")
+                                                input(type="hidden" name="id" value=product.id)
+                                                button.btn.btn-sm.btn-link.text-danger.p-1(type="submit" aria-label=`Remove ${product.itemName} from cart` title="Remove Item")
+                                                    i.fa-regular.fa-trash-can.fs-5
 
-                .col-md-6.text-end
+                        a.section-link.mt-4.d-inline-flex(href="/website/products")
+                            i.fa-solid.fa-arrow-left.me-2
+                            | Continue Shopping in Hardware Catalog
 
-                    h3
-                        | Grand Total: ৳ #{grandTotal}
+                    .col-lg-4
+                        .store-panel.cart-summary-panel
+                            .store-panel-header
+                                h2 Order Summary
 
-                    a.btn.btn-success.mt-2(
-                        href="/website/checkout"
-                    )
-                        | Proceed to Checkout
+                            .store-panel-body
+                                .cart-summary-caption #{products.length} product(s) in your cart
 
-        else
+                                each product in products
+                                    .order-summary-line
+                                        span.text-truncate.pe-2 #{product.itemName} × #{product.quantity}
+                                        span.text-nowrap ৳ #{Number(product.subtotal).toLocaleString("en-BD")}
 
-            .text-center.py-5
+                                .order-summary-total.cart-grand-total
+                                    span Estimated Total
+                                    strong.text-nowrap ৳ #{Number(grandTotal).toLocaleString("en-BD")}
 
-                h3 Your cart is empty
+                                p.cart-delivery-note
+                                    i.fa-solid.fa-circle-info.me-2
+                                    | Dispatch timeline and delivery charges will be confirmed upon order review.
 
-                a.btn.btn-primary.mt-3(
-                    href="/website/products"
-                )
-                    | Continue Shopping
+                                a.btn.btn-tech-primary.w-100.mt-4(href="/website/checkout")
+                                    | Proceed to Checkout
+                                    i.fa-solid.fa-arrow-right.ms-2
+
+                                p.text-muted.text-center.small.mt-3.mb-0
+                                    i.fa-solid.fa-lock.me-1.text-cyan
+                                    | Secure Corporate Order Processing
+
+            else
+                .store-panel.empty-cart
+                    span.trust-icon
+                        i.fa-solid.fa-bag-shopping
+                    h2 Your Cart is Empty
+                    p.text-muted Explore our inventory of enterprise networking, AI surveillance, and server hardware.
+                    a.btn.btn-tech-primary.mt-3(href="/website/products")
+                        i.fa-solid.fa-server.me-2
+                        | Explore Hardware Catalog

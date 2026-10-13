@@ -2,60 +2,67 @@ extends ../layouts/main
 
 block content
 
-    .container.py-5
+    section.store-page
 
-        .row.justify-content-center
+        .container.py-5
 
-            .col-lg-5.col-md-7
+            .row.justify-content-center
 
-                .card.shadow
+                .col-lg-5.col-md-7
 
-                    .card-header.bg-primary.text-white
+                    .store-panel
 
-                        h4.mb-0 Customer Login
+                        .store-panel-header.text-center.py-4
+                            span.eyebrow
+                                i.fa-solid.fa-shield-halved.me-1
+                                | Client Authentication
+                            h2.mt-2.mb-1 Customer Portal Sign In
+                            p.text-muted.small.mb-0 Access order history, invoices, and saved company addresses.
 
-                    .card-body
+                        .store-panel-body.p-4
 
-                        form#loginForm
+                            form#loginForm.store-form
 
-                            .form-group.mb-3
+                                .mb-3
 
-                                label Email
+                                    label.form-label(for="email") Email Address
 
-                                input.form-control(
-                                    type="email"
-                                    name="email"
-                                    id="email"
-                                    required
+                                    input.form-control(
+                                        type="email"
+                                        name="email"
+                                        id="email"
+                                        placeholder="name@company.com"
+                                        required
+                                    )
+
+                                .mb-4
+
+                                    label.form-label(for="password") Password
+
+                                    input.form-control(
+                                        type="password"
+                                        name="password"
+                                        id="password"
+                                        placeholder="Enter your password"
+                                        required
+                                    )
+
+                                button.btn.btn-tech-primary.w-100(
+                                    type="submit"
                                 )
+                                    i.fa-solid.fa-arrow-right-to-bracket.me-2
+                                    | Sign In
 
-                            .form-group.mb-3
+                            hr.border-secondary.my-4(style="opacity: 0.15")
 
-                                label Password
+                            p.text-center.mb-0.small.text-secondary
 
-                                input.form-control(
-                                    type="password"
-                                    name="password"
-                                    id="password"
-                                    required
+                                | Don't have a corporate account?
+
+                                a.text-cyan.fw-bold.ms-2(
+                                    href="/website/register"
                                 )
-
-                            button.btn.btn-primary.w-100(
-                                type="submit"
-                            )
-                                i.fa.fa-sign-in-alt.mr-1
-                                | Login
-
-                        hr
-
-                        p.text-center.mb-0
-
-                            | Don't have an account?
-
-                            a.ml-1(
-                                href="/website/register"
-                            )
-                                | Register
+                                    | Register Here
 
 block scripts
 

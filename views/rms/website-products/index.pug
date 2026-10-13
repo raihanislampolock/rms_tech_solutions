@@ -1,0 +1,138 @@
+extends ../../layout
+
+block style
+    style.
+        .website-products-card { background:#fff; border:1px solid #e6eaf0; border-radius:10px; box-shadow:0 3px 14px rgba(0,0,0,.05); }
+        .website-products-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:20px; border-bottom:1px solid #edf0f4; }
+        .website-products-toolbar h2 { margin:0; color:#26364a; font-size:20px; font-weight:600; }
+        .website-products-toolbar p { margin:5px 0 0; color:#718096; }
+        .website-products-search { display:flex; gap:8px; width:min(100%,440px); }
+        .website-products-search input { min-width:0; }
+        .website-products-table { margin:0; }
+        .website-products-table th { padding:13px 12px !important; color:#64748b; font-size:12px; text-transform:uppercase; white-space:nowrap; }
+        .website-products-table td { padding:13px 12px !important; vertical-align:middle !important; }
+        .website-item { display:flex; align-items:center; gap:12px; min-width:230px; }
+        .website-item img { width:58px; height:58px; padding:4px; border:1px solid #edf0f4; border-radius:8px; object-fit:contain; background:#fff; }
+        .website-item strong { display:block; color:#24364b; }
+        .website-item small { color:#8492a3; }
+        .website-stock { display:inline-block; padding:5px 8px; border-radius:20px; color:#18734e; background:#e8f7ef; font-size:12px; font-weight:600; white-space:nowrap; }
+        .website-stock-empty { color:#9a4b43; background:#fff0ee; }
+        .website-options { min-width:115px; }
+        .website-options label { display:block; margin:3px 0; color:#40536b; font-weight:400; white-space:nowrap; }
+        .website-options input { margin-right:5px; }
+        .website-slug { min-width:170px; }
+        .website-save { min-width:86px; }
+        .website-products-empty { padding:40px; color:#718096; text-align:center; }
+        @media(max-width:767px) { .website-products-toolbar { align-items:flex-start; } }
+
+block content
+    section.content-header
+        h1 Website Products
+            small Publish ERP items to your online store
+
+    section.content
+        .website-products-card
+            .website-products-toolbar
+                div
+                    h2 Manage your online catalog
+                    p Product details and stock come directly from ERP items.
+
+                form.website-products-search(method="GET" action="/rms/website-products")
+                    input.form-control(type="search" name="search" value=search placeholder="Search item, model or type" aria-label="Search ERP items")
+                    button.btn.btn-primary(type="submit")
+                        i.fa.fa-search
+                        |  Search
+
+            if saved
+                .alert.alert-success(style="margin:15px 20px 0;") Product settings saved.
+
+            if error
+                .alert.alert-danger(style="margin:15px 20px 0;")= error
+
+            .table-responsive
+                table.table.table-hover.website-products-table
+                    thead
+                        tr
+                            th ERP item
+                            th Price
+                            th Available stock
+                            th Website settings
+                            th Product URL slug
+                            th
+
+                    tbody
+                        if products && products.length
+                            each product in products
+                                tr
+                                    td
+                                        form(
+                                            id=`product-settings-${product.id}`
+                                            method="POST"
+                                            action=`/rms/website-products/${product.id}`
+                                        )
+                                            input(type="hidden" name="search" value=search)
+                                            input(type="hidden" name="page" value=pagination.currentPage)
+
+                                        .website-item
+                                            img(src=product.files alt=product.itemName loading="lazy")
+                                            span
+                                                strong= product.itemName
+                                                if product.itemModel
+                                                    small= product.itemModel
+                                                else if product.itemType
+                                                    small= product.itemType
+
+                                    td.text-nowrap ৳ #{Number(product.itemPrice).toLocaleString("en-BD")}
+
+                                    td
+                                        if Number(product.availableQuantity) > 0
+                                            span.website-stock #{Number(product.availableQuantity).toLocaleString("en-BD")} available
+                                        else
+                                            span.website-stock.website-stock-empty Out of stock
+
+                                    td
+                                        .website-options
+                                            label
+                                                input(type="checkbox" name="websiteVisible" value="true" checked=product.websiteVisible form=`product-settings-${product.id}`)
+                                                | Show on website
+                                            label
+                                                input(type="checkbox" name="featured" value="true" checked=product.featured form=`product-settings-${product.id}`)
+                                                | Feature on home
+
+                                    td
+                                        input.form-control.input-sm.website-slug(
+                                            type="text"
+                                            name="slug"
+                                            value=product.slug
+                                            placeholder="e.g. business-router"
+                                            pattern="[A-Za-z0-9-]+"
+                                            title="Use letters, numbers and hyphens."
+                                            form=`product-settings-${product.id}`
+                                        )
+
+                                    td
+                                        button.btn.btn-primary.btn-sm.website-save(
+                                            type="submit"
+                                            form=`product-settings-${product.id}`
+                                        )
+                                            i.fa.fa-save
+                                            |  Save
+                        else
+                            tr
+                                td.website-products-empty(colspan="6")
+                                    if search
+                                        | No ERP items match “#{search}”.
+                                    else
+                                        | There are no ERP items to manage yet. Add items in RMS Items first.
+
+            if pagination && pagination.totalPages > 1
+                .text-center(style="padding:16px;")
+                    ul.pagination(style="margin:0;")
+                        if pagination.currentPage > 1
+                            li
+                                a(href=`/rms/website-products?page=${pagination.currentPage - 1}&search=${encodeURIComponent(search)}`) Previous
+                        li.active
+                            a(href="#") Page #{pagination.currentPage} of #{pagination.totalPages}
+                        if pagination.currentPage < pagination.totalPages
+                            li
+                                a(href=`/rms/website-products?page=${pagination.currentPage + 1}&search=${encodeURIComponent(search)}`) Next

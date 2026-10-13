@@ -924,7 +924,9 @@ export class YouTubeProvider {
                 file =>
                     file.includes(
                         `[${videoId}]`
-                    )
+                    ) &&
+                    !file.endsWith(".part") &&
+                    !file.endsWith(".ytdl")
             );
 
 
@@ -936,8 +938,16 @@ export class YouTubeProvider {
         }
 
 
+        const completedFiles =
+            type === "video"
+                ? matchingFiles.filter(
+                    file =>
+                        path.extname(file).toLowerCase() === ".mp4"
+                )
+                : matchingFiles;
+
         const fileName =
-            matchingFiles
+            (completedFiles.length ? completedFiles : matchingFiles)
                 .sort(
                     (a, b) =>
                         fs.statSync(
@@ -1018,7 +1028,7 @@ export class YouTubeProvider {
 
         const format =
             `bestvideo[height>=1080][height<=${maxHeight}]+bestaudio/` +
-            `best[height>=1080][height<=${maxHeight}]`
+            `best[height>=1080][height<=${maxHeight}][vcodec!=none][acodec!=none]`;
 
         console.log(
             `YouTube video format for ${quality}: ${format}`

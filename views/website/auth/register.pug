@@ -2,129 +2,140 @@ extends ../layouts/main
 
 block content
 
-    .container.py-5
+    section.store-page
 
-        .row.justify-content-center
+        .container.py-5
 
-            .col-lg-6
+            .row.justify-content-center
 
-                .card.shadow
+                .col-lg-6.col-md-8
 
-                    .card-header.bg-success.text-white
+                    .store-panel
 
-                        h4.mb-0 Create Account
+                        .store-panel-header.text-center.py-4
+                            span.eyebrow
+                                i.fa-solid.fa-user-plus.me-1
+                                | Corporate Account
+                            h2.mt-2.mb-1 Create Customer Account
+                            p.text-muted.small.mb-0 Register for faster checkout, order tracking, and B2B pricing.
 
-                    .card-body
+                        .store-panel-body.p-4
 
-                        form#registerForm
+                            form#registerForm.store-form
 
-                            .row
+                                .row
 
-                                .col-md-6.mb-3
+                                    .col-md-6.mb-3
 
-                                    label Full Name
+                                        label.form-label(for="customerName") Full Name *
+
+                                        input.form-control(
+                                            type="text"
+                                            id="customerName"
+                                            name="customerName"
+                                            placeholder="e.g. Tanvir Ahmed"
+                                            required
+                                        )
+
+                                    .col-md-6.mb-3
+
+                                        label.form-label(for="email") Email Address *
+
+                                        input.form-control(
+                                            type="email"
+                                            id="email"
+                                            name="email"
+                                            placeholder="name@company.com"
+                                            required
+                                        )
+
+                                .row
+
+                                    .col-md-6.mb-3
+
+                                        label.form-label(for="phone") Phone Number *
+
+                                        input.form-control(
+                                            type="tel"
+                                            id="phone"
+                                            name="phone"
+                                            placeholder="017XXXXXXXX"
+                                            required
+                                        )
+
+                                    .col-md-6.mb-3
+
+                                        label.form-label(for="company") Company / Organization
+
+                                        input.form-control(
+                                            type="text"
+                                            id="company"
+                                            name="company"
+                                            placeholder="e.g. Acme Tech Solutions"
+                                        )
+
+                                .mb-3
+
+                                    label.form-label(for="address") Delivery Address
+
+                                    textarea.form-control(
+                                        id="address"
+                                        name="address"
+                                        rows="2"
+                                        placeholder="Street, Building, Area"
+                                    )
+
+                                .row
+
+                                    .col-md-6.mb-3
+
+                                        label.form-label(for="city") City
+
+                                        input.form-control(
+                                            type="text"
+                                            id="city"
+                                            name="city"
+                                            placeholder="Dhaka"
+                                        )
+
+                                    .col-md-6.mb-3
+
+                                        label.form-label(for="country") Country
+
+                                        input.form-control(
+                                            type="text"
+                                            id="country"
+                                            name="country"
+                                            value="Bangladesh"
+                                        )
+
+                                .mb-4
+
+                                    label.form-label(for="password") Password *
 
                                     input.form-control(
-                                        type="text"
-                                        id="customerName"
-                                        name="customerName"
+                                        type="password"
+                                        id="password"
+                                        name="password"
+                                        placeholder="Create a strong password"
                                         required
                                     )
 
-                                .col-md-6.mb-3
-
-                                    label Email
-
-                                    input.form-control(
-                                        type="email"
-                                        id="email"
-                                        name="email"
-                                        required
-                                    )
-
-                            .row
-
-                                .col-md-6.mb-3
-
-                                    label Phone
-
-                                    input.form-control(
-                                        type="text"
-                                        id="phone"
-                                        name="phone"
-                                        required
-                                    )
-
-                                .col-md-6.mb-3
-
-                                    label Company
-
-                                    input.form-control(
-                                        type="text"
-                                        id="company"
-                                        name="company"
-                                    )
-
-                            .mb-3
-
-                                label Address
-
-                                textarea.form-control(
-                                    id="address"
-                                    name="address"
-                                    rows="2"
+                                button.btn.btn-tech-primary.w-100(
+                                    type="submit"
                                 )
+                                    i.fa-solid.fa-user-check.me-2
+                                    | Complete Registration
 
-                            .row
+                            hr.border-secondary.my-4(style="opacity: 0.15")
 
-                                .col-md-6.mb-3
+                            .text-center
 
-                                    label City
+                                span.small.text-secondary Already have an account?
 
-                                    input.form-control(
-                                        type="text"
-                                        id="city"
-                                        name="city"
-                                    )
-
-                                .col-md-6.mb-3
-
-                                    label Country
-
-                                    input.form-control(
-                                        type="text"
-                                        id="country"
-                                        name="country"
-                                        value="Bangladesh"
-                                    )
-
-                            .mb-3
-
-                                label Password
-
-                                input.form-control(
-                                    type="password"
-                                    id="password"
-                                    name="password"
-                                    required
-                                )
-
-                            button.btn.btn-success.w-100(
-                                type="submit"
-                            )
-
-                                i.fa.fa-user-plus.mr-2
-
-                                | Create Account
-
-                        hr
-
-                        .text-center
-
-                            a(href="/website/login")
-
-                                | Already have an account? Login
+                                a.text-cyan.fw-bold.ms-2.small(href="/website/login")
+                                    | Sign In
 
 block scripts
 
-    script(src="/dist/js/website/auth/register.js")                                
+    script(src="/dist/js/website/auth/register.js")

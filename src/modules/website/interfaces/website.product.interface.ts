@@ -35,4 +35,17 @@ export interface IWebsiteProductRepository {
         limit?: number
     ): Promise<any>;
 
+    getManageProducts(
+        search?: string,
+        page?: number,
+        limit?: number
+    ): Promise<any>;
+
+    saveWebsiteProduct(
+        itemId: number,
+        slug: string,
+        websiteVisible: boolean,
+        featured: boolean
+    ): Promise<void>;
+
 }

@@ -109,6 +109,7 @@ app.setMenu("main", {
         { name: "Dashboard", path: "/", for: [Role.Admin] },
         { name: "Report", path: "/report/weight-data", for: [Role.Admin, Role.Agent, Role.Customer] },
         { name: "RMS Items", path: "/rms/rms-items", for: [Role.Admin] },
+        { name: "Website Products", path: "/rms/website-products", for: [Role.Admin] },
         { name: "RMS Stock", path: "/rms/rms-stock", for: [Role.Admin] },
         { name: "RMS Purchases", path: "/rms/rms-purchase", for: [Role.Admin] },
         { name: "RMS Quotations", path: "/rms/rms-quotation", for: [Role.Admin] },
@@ -230,4 +231,3 @@ initializeDatabase()
         console.error('Error during application setup:', err);
         process.exit(1); // Exit the process if initialization fails
     });
-

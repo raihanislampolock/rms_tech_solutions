@@ -2,147 +2,93 @@ extends ../layouts/main
 
 block content
 
-    .container.py-5
+    section.store-page
 
-        h2.mb-4 Checkout
+        .container
 
-        .row
+            .page-heading
+                span.eyebrow
+                    i.fa-solid.fa-shield-halved.me-1
+                    | Final Step
+                h1.mt-2 Checkout & Delivery Details
+                p Provide your corporate or delivery contact information to confirm your order dispatch.
 
-            .col-lg-7
+            if products && products.length
 
-                form(
-                    method="POST"
-                    action="/website/checkout"
-                )
+                .row.g-4.align-items-start
 
-                    .card.shadow-sm.mb-4
+                    .col-lg-7
+                        form.store-panel.store-form(method="POST" action="/website/checkout")
+                            .store-panel-header
+                                h2 Delivery & Billing Information
+                                p.mb-0.mt-1.text-muted.small Your contact details help us coordinate dispatch, invoicing, and warranty coverage.
 
-                        .card-header
+                            .store-panel-body
+                                .row.g-3
+                                    .col-12
+                                        label.form-label(for="customer-name") Full Name / Contact Person *
+                                        input#customer-name.form-control(type="text" name="customerName" autocomplete="name" required placeholder="e.g. Tanvir Ahmed")
 
-                            h5.mb-0 Customer Information
+                                    .col-md-6
+                                        label.form-label(for="customer-email") Email Address (for invoice)
+                                        input#customer-email.form-control(type="email" name="email" autocomplete="email" placeholder="e.g. name@company.com")
 
-                        .card-body
+                                    .col-md-6
+                                        label.form-label(for="customer-phone") Mobile Number (for delivery verification) *
+                                        input#customer-phone.form-control(type="tel" name="phone" autocomplete="tel" required placeholder="e.g. 017XXXXXXXX")
 
-                            .mb-3
+                                    .col-12
+                                        label.form-label(for="customer-company") Organization / Company Name (Optional)
+                                        input#customer-company.form-control(type="text" name="company" autocomplete="organization" placeholder="e.g. Acme Tech Ltd")
 
-                                label.form-label Full Name
+                                    .col-12
+                                        label.form-label(for="customer-address") Complete Delivery Address *
+                                        textarea#customer-address.form-control(name="address" rows="3" autocomplete="street-address" required placeholder="House, Road, Area, District")
 
-                                input.form-control(
-                                    type="text"
-                                    name="customerName"
-                                    required
-                                )
+                                    .col-md-6
+                                        label.form-label(for="customer-city") City / District
+                                        input#customer-city.form-control(type="text" name="city" autocomplete="address-level2" placeholder="e.g. Dhaka")
 
-                            .mb-3
+                                    .col-md-6
+                                        label.form-label(for="customer-country") Country
+                                        input#customer-country.form-control(type="text" name="country" value="Bangladesh" autocomplete="country-name")
 
-                                label.form-label Email
+                                    .col-12
+                                        label.form-label(for="customer-notes") Order Notes & Configuration Requests (Optional)
+                                        textarea#customer-notes.form-control(name="notes" rows="3" placeholder="Specify any required firmware version, urgent delivery timeline, or corporate VAT details...")
 
-                                input.form-control(
-                                    type="email"
-                                    name="email"
-                                )
+                                    .col-12.mt-4
+                                        button.btn.btn-tech-primary.btn-lg.w-100(type="submit")
+                                            i.fa-solid.fa-lock.me-2
+                                            | Confirm & Place Order
 
-                            .mb-3
+                    .col-lg-5
+                        .store-panel.checkout-summary-panel
+                            .store-panel-header
+                                h2 Your Order Summary
 
-                                label.form-label Phone
+                            .store-panel-body
+                                each product in products
+                                    .order-summary-line
+                                        span.text-truncate.pe-2 #{product.itemName} × #{product.quantity}
+                                        span.text-nowrap ৳ #{(Number(product.itemPrice) * Number(product.quantity)).toLocaleString("en-BD")}
 
-                                input.form-control(
-                                    type="text"
-                                    name="phone"
-                                    required
-                                )
+                                .order-summary-total.cart-grand-total
+                                    span Estimated Total
+                                    strong.text-nowrap ৳ #{Number(grandTotal).toLocaleString("en-BD")}
 
-                            .mb-3
+                                p.cart-delivery-note
+                                    i.fa-solid.fa-circle-info.me-2
+                                    | Dispatch confirmation and official receipt will be provided upon order submission.
 
-                                label.form-label Company
+                                a.section-link.mt-3.d-inline-flex(href="/website/cart")
+                                    i.fa-solid.fa-arrow-left.me-2
+                                    | Edit Cart Items
 
-                                input.form-control(
-                                    type="text"
-                                    name="company"
-                                )
-
-                            .mb-3
-
-                                label.form-label Address
-
-                                textarea.form-control(
-                                    name="address"
-                                    rows="3"
-                                    required
-                                )
-
-                            .row
-
-                                .col-md-6
-
-                                    .mb-3
-
-                                        label.form-label City
-
-                                        input.form-control(
-                                            type="text"
-                                            name="city"
-                                        )
-
-                                .col-md-6
-
-                                    .mb-3
-
-                                        label.form-label Country
-
-                                        input.form-control(
-                                            type="text"
-                                            name="country"
-                                            value="Bangladesh"
-                                        )
-
-                            .mb-3
-
-                                label.form-label Notes
-
-                                textarea.form-control(
-                                    name="notes"
-                                    rows="4"
-                                )
-
-                            button.btn.btn-success.btn-lg.w-100(
-                                type="submit"
-                            )
-
-                                | Place Order
-
-            .col-lg-5
-
-                .card.shadow-sm
-
-                    .card-header
-
-                        h5.mb-0 Order Summary
-
-                    .card-body
-
-                        each product in products
-
-                            .d-flex.justify-content-between.mb-3
-
-                                div
-
-                                    strong= product.itemName
-
-                                    br
-
-                                    small.text-muted
-                                        | Qty: #{product.quantity}
-
-                                div
-
-                                    | ৳ #{Number(product.itemPrice) * Number(product.quantity)}
-
-                        hr
-
-                        .d-flex.justify-content-between
-
-                            h5 Grand Total
-
-                            h5.text-primary
-                                | ৳ #{grandTotal}
+            else
+                .store-panel.empty-cart
+                    span.trust-icon
+                        i.fa-solid.fa-bag-shopping
+                    h2 Your Cart is Empty
+                    p.text-muted Please select products from our hardware catalog before checking out.
+                    a.btn.btn-tech-primary.mt-3(href="/website/products") Browse Products

@@ -52,6 +52,10 @@ export class WebsiteAuthController extends Controller {
         resp: HttpResponse
     ) {
 
+        if (resp.locals.websiteCustomer) {
+            return resp.redirect("/website");
+        }
+
         return resp.view(
             "website/auth/login",
             {
@@ -116,7 +120,7 @@ export class WebsiteAuthController extends Controller {
 
         try {
 
-            const customer =
+            const login =
                 await this.websiteAuthService.login(
 
                     req.body.email,
@@ -125,14 +129,20 @@ export class WebsiteAuthController extends Controller {
 
                 );
 
-            // JWT will be added next
+            resp.cookie("website_token", login.token, {
+                httpOnly: true,
+                sameSite: "lax",
+                path: "/",
+                maxAge: 24 * 60 * 60 * 1000
+            });
+
             return resp.json({
 
                 status: true,
 
                 message: "Login successful.",
 
-                customer
+                customer: login.customer
 
             });
 
@@ -160,15 +170,9 @@ export class WebsiteAuthController extends Controller {
         resp: HttpResponse
     ) {
 
-        resp.cookie(
-            "website_token",
-            "",
-            {
-                expires: new Date(0)
-            }
-        );
+        resp.clearCookie("website_token", { path: "/" });
 
-        return resp.redirect("/");
+        return resp.redirect("/website");
 
     }
 
