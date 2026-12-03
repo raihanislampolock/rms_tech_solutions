@@ -226,8 +226,10 @@ style.
                         data-name=item.itemName,
                         data-model=item.itemModel,
                         data-type=item.itemType,
-                        data-config=item.itemConfigurations
-                      ) #{item.itemName} - #{item.itemModel} - #{item.itemType}
+                        data-config=item.itemConfigurations,
+                        data-stock=item.availableStock,
+                        data-warranty=item.warranty
+                      ) #{item.itemName} - #{item.itemModel} - Available: #{item.availableStock}
 
             .col-md-4
               .form-group.floating-label-group
@@ -264,6 +266,11 @@ style.
                 input.form-control.modern-input(type='number', id='quarterly', placeholder=' ', min='1')
                 label(for='quarterly') RMS Quantity
 
+            .col-md-3
+              .form-group.floating-label-group
+                input.form-control.modern-input(type='text', id='lineWarranty', placeholder=' ', maxlength='255')
+                label(for='lineWarranty') Product Warranty
+
           .row.mb-4
             .col-md-12.text-right
               button.btn-modern.btn-modern-primary(type='button', id='addItem')
@@ -283,6 +290,7 @@ style.
                   th Type
                   th Model
                   th Specification
+                  th Warranty
                   th Qty
                   th.text-right Item Price
                   th.text-right(style="min-width:120px") RMS Price
@@ -291,7 +299,7 @@ style.
                   th.text-center Action
               tbody
                 tr
-                  td.text-center(colspan='10', style="padding: 3rem; color: #a0aec0;") 
+                  td.text-center(colspan='11', style="padding: 3rem; color: #a0aec0;")
                     i.fa.fa-inbox.mr-2
                     | No items added yet. Please add items from the selection above.
 

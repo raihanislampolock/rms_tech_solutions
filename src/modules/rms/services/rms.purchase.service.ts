@@ -32,7 +32,7 @@ export class RmsPurchaseService {
 
         } catch (error) {
             console.error("Create Purchase Error:", error);
-            throw new Error("Failed to create purchase");
+            throw error;
         }
     }
 
@@ -84,7 +84,7 @@ export class RmsPurchaseService {
 
         } catch (error) {
             console.error("Update Purchase Error:", error);
-            throw new Error("Failed to update purchase");
+            throw error;
         }
     }
 
@@ -308,6 +308,9 @@ export class RmsPurchaseService {
                 const amount = qty * unitPrice;
 
                 let description = item.itemName || '';
+                if (item.warranty) {
+                    description += `\nWarranty: ${item.warranty}`;
+                }
                 if (item.description) {
                     description += '\n' + item.description;
                 }

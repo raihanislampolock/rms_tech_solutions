@@ -6,6 +6,7 @@ export interface IRmsInvoiceItem {
     itemType?: string;
     itemModel?: string;
     itemConfigurations?: string;
+    warranty?: string;
     quantity: number;
     unitPrice: number;
     totalPrice: number;

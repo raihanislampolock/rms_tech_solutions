@@ -40,6 +40,24 @@ export class RmsItemStockRepository implements IRmsItemStockRepository {
                     s."onHandQuantity",
                     s."reservedQuantity",
                     s."availableQuantity",
+                    (
+                        SELECT COUNT(*)
+                        FROM public.rms_serial_numbers sn
+                        WHERE sn."itemId" = s."itemId" AND sn.status = 'IN_STOCK'
+                    ) AS "serialAvailableQuantity",
+                    (
+                        SELECT COUNT(*)
+                        FROM public.rms_serial_numbers sn
+                        WHERE sn."itemId" = s."itemId" AND sn.status = 'RESERVED'
+                    ) AS "serialReservedQuantity",
+                    GREATEST(
+                        COALESCE(s."onHandQuantity", 0) - (
+                            SELECT COUNT(*)
+                            FROM public.rms_serial_numbers sn
+                            WHERE sn."itemId" = s."itemId" AND sn.status IN ('IN_STOCK', 'RESERVED')
+                        ),
+                        0
+                    ) AS "untaggedOnHandQuantity",
                     s."lastPurchasePrice",
                     s."lastPurchaseDate",
                     s.notes,

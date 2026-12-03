@@ -4,6 +4,7 @@ export interface IRmsQuotationItem {
     itemId: number;
     rmsPrice: string;
     quarterly?: string | null;
+    warranty?: string | null;
     createdBy?: string;
     createdAt?: Date;
 }

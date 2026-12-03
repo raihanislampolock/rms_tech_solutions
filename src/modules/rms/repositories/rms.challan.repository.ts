@@ -7,6 +7,8 @@ import {
 import { RmsChallanModel } from "../models/rms.challan.model";
 import { RmsChallanItemModel } from "../models/rms.challan.item.model";
 import { RmsItemStockModel } from "../models/rms.itemstock.model";
+import { RmsSerialNumberModel } from "../models/rms.serial-number.model";
+import { RmsSerialEventModel } from "../models/rms.serial-event.model";
 import { DeepPartial } from "typeorm";
 
 export class RmsChallanRepository implements IRmsChallanRepository {
@@ -22,6 +24,13 @@ export class RmsChallanRepository implements IRmsChallanRepository {
         await qr.startTransaction();
 
         try {
+            const challanStatus = String(data.challanStatus || "pending").toLowerCase();
+            if (challanStatus !== "pending" && challanStatus !== "delivered") {
+                throw new Error("A new challan must be pending or delivered");
+            }
+            if (!data.items || data.items.length === 0) {
+                throw new Error("At least one serial-tracked item is required");
+            }
             // ========================
             // 1. CREATE CHALLAN
             // ========================
@@ -31,7 +40,7 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 companyName: data.companyName!,
                 companyEmail: data.companyEmail ?? undefined,
                 notes: data.notes ?? undefined,
-                challanStatus: data.challanStatus ?? 'pending',
+                challanStatus,
                 createdBy: data.createdBy,
             };
 
@@ -43,35 +52,76 @@ export class RmsChallanRepository implements IRmsChallanRepository {
             // ========================
             const stockRepo = qr.manager.getRepository(RmsItemStockModel);
             const savedItems: IRmsChallanItem[] = [];
+            const submittedSerials = new Set<string>();
 
             if (data.items && data.items.length > 0) {
 
                 for (const item of data.items) {
 
                     const qty = Number(item.deliveredQuantity || 0);
+                    const itemId = Number(item.itemId);
 
                     // 🔒 VALIDATION
-                    if (!item.itemId) {
+                    if (!Number.isInteger(itemId) || itemId <= 0) {
                         throw new Error("Item ID is required");
                     }
 
                     if (qty <= 0) {
                         throw new Error(`Invalid quantity for item ${item.itemId}`);
                     }
+                    const serialNumbers = Array.isArray(item.serialNumbers)
+                        ? item.serialNumbers.map(value => String(value).trim()).filter(Boolean)
+                        : [];
+                    if (serialNumbers.length !== qty || new Set(serialNumbers).size !== qty) {
+                        throw new Error(`Item ${item.itemId} requires exactly ${qty} unique serial numbers`);
+                    }
 
                     // ========================
                     // STOCK CHECK
                     // ========================
                     const stock = await stockRepo.findOne({
-                        where: { itemId: item.itemId }
+                        where: { itemId },
+                        lock: { mode: "pessimistic_write" },
+                        loadEagerRelations: false
                     });
 
                     if (!stock) {
                         throw new Error(`Stock not found for item ${item.itemId}`);
                     }
 
-                    if (stock.availableQuantity < qty) {
+                    if (Number(stock.availableQuantity || 0) < qty) {
                         throw new Error(`Not enough stock for item ${item.itemId}`);
+                    }
+
+                    for (const serialNumber of serialNumbers) {
+                        if (submittedSerials.has(serialNumber)) {
+                            throw new Error(`Duplicate serial number in challan: ${serialNumber}`);
+                        }
+                        submittedSerials.add(serialNumber);
+                        const serialRows = await qr.query(
+                            `SELECT * FROM public.rms_serial_numbers WHERE "serialNumber" = $1 AND "itemId" = $2 FOR UPDATE`,
+                            [serialNumber, itemId]
+                        );
+                        const serial = serialRows[0] as RmsSerialNumberModel | undefined;
+                        if (!serial || serial.status !== "IN_STOCK") {
+                            throw new Error(`Serial ${serialNumber} is not available in stock for item ${item.itemId}`);
+                        }
+                        serial.status = challanStatus === "delivered" ? "DELIVERED" : "RESERVED";
+                        serial.invoiceId = null;
+                        serial.challanId = savedChallan.id;
+                        serial.customerName = data.companyName;
+                        await qr.manager.save(RmsSerialNumberModel, serial);
+                        await qr.manager.save(RmsSerialEventModel, {
+                            serialId: serial.id,
+                            itemId: serial.itemId,
+                            eventType: challanStatus === "delivered" ? "CHALLAN_DELIVERED" : "CHALLAN_RESERVED",
+                            referenceType: "CHALLAN",
+                            referenceId: savedChallan.id,
+                            note: challanStatus === "delivered"
+                                ? `Delivered to ${data.companyName}`
+                                : `Reserved for delivery to ${data.companyName}`,
+                            createdBy: data.createdBy
+                        });
                     }
 
                     // ========================
@@ -79,8 +129,14 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                     // ========================
                     const itemData: DeepPartial<RmsChallanItemModel> = {
                         challanId: savedChallan.id,
-                        itemId: item.itemId,
+                        itemId,
                         deliveredQuantity: qty,
+                        warranty: item.warranty !== undefined && item.warranty !== null
+                            ? item.warranty.trim()
+                            : (await qr.query(
+                                `SELECT warranty FROM public.rms_items WHERE id = $1`,
+                                [itemId]
+                            ))[0]?.warranty || null,
                         notes: item.notes,
                         createdBy: data.createdBy
                     };
@@ -91,16 +147,22 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                     savedItems.push({
                         id: savedItem.id,
                         challanId: savedChallan.id,
-                        itemId: item.itemId,
+                        itemId,
                         deliveredQuantity: qty,
+                        serialNumbers,
                         notes: item.notes ?? undefined
                     });
 
                     // ========================
                     // STOCK OUT
                     // ========================
-                    stock.onHandQuantity -= qty;
-                    stock.availableQuantity -= qty;
+                    if (challanStatus === "delivered") {
+                        stock.onHandQuantity = Number(stock.onHandQuantity || 0) - qty;
+                        stock.availableQuantity = Number(stock.availableQuantity || 0) - qty;
+                    } else {
+                        stock.reservedQuantity = Number(stock.reservedQuantity || 0) + qty;
+                        stock.availableQuantity = Number(stock.availableQuantity || 0) - qty;
+                    }
 
                     await stockRepo.save(stock);
                 }
@@ -149,6 +211,13 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 c.notes as "challanNotes",
                 ci.notes as "itemNotes",
                 ci."itemId",
+                COALESCE(ci.warranty, i.warranty) AS warranty,
+                ARRAY(
+                    SELECT s."serialNumber"
+                    FROM public.rms_serial_numbers s
+                    WHERE s."challanId" = c.id AND s."itemId" = ci."itemId"
+                    ORDER BY s."serialNumber"
+                ) AS "serialNumbers",
                 c."challanStatus",
                 i."itemName",
                 i."itemPrice",
@@ -213,6 +282,13 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 c.notes as "challanNotes",
                 ci.notes as "itemNotes",
                 ci."itemId",
+                COALESCE(ci.warranty, i.warranty) AS warranty,
+                ARRAY(
+                    SELECT s."serialNumber"
+                    FROM public.rms_serial_numbers s
+                    WHERE s."challanId" = c.id AND s."itemId" = ci."itemId"
+                    ORDER BY s."serialNumber"
+                ) AS "serialNumbers",
                 c."challanStatus",
                 i."itemName",
                 i."itemPrice",
@@ -255,10 +331,12 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 itemName: r.itemName,
                 itemType: r.itemType,
                 itemModel: r.itemModel,
+                warranty: r.warranty || "",
                 availableStock: Number(r.availableStock || 0),
                 itemConfigurations: r.itemConfigurations,
                 notes: r.itemNotes || '',
-                deliveredQuantity: r.deliveredQuantity
+                deliveredQuantity: r.deliveredQuantity,
+                serialNumbers: r.serialNumbers || []
             }))
         };
 
@@ -276,6 +354,119 @@ export class RmsChallanRepository implements IRmsChallanRepository {
         await qr.startTransaction();
 
         try {
+            const existingItems = await qr.manager.find(RmsChallanItemModel, {
+                where: { challanId: id }
+            });
+            const currentSerials = await qr.manager.find(RmsSerialNumberModel, {
+                where: { challanId: id }
+            });
+            const existingChallan = await qr.manager.findOne(RmsChallanModel, { where: { id } });
+            if (!existingChallan) throw new Error("Challan not found");
+            const challanEvents = await qr.manager.find(RmsSerialEventModel, {
+                where: { referenceType: "CHALLAN", referenceId: id }
+            });
+            if (challanEvents.length && existingChallan.companyName !== data.companyName) {
+                throw new Error("Customer cannot be changed after serial numbers have been assigned to a challan");
+            }
+            if (existingItems.length !== items.length || existingItems.some(existing => {
+                const submitted = items.find(item => Number(item.itemId) === existing.itemId);
+                if (!submitted || Number(submitted.deliveredQuantity) !== Number(existing.deliveredQuantity)) return true;
+                const existingSerialNumbers = currentSerials
+                    .filter(serial => serial.itemId === existing.itemId)
+                    .map(serial => serial.serialNumber).sort();
+                const submittedSerialNumbers = (submitted.serialNumbers || []).map(value => String(value).trim()).sort();
+                return existingSerialNumbers.join("\n") !== submittedSerialNumbers.join("\n");
+            })) {
+                throw new Error("Challan item lines cannot be changed after creation; create a new challan for a corrected dispatch");
+            }
+
+            const previousStatus = String(existingChallan.challanStatus || "pending").toLowerCase();
+            const requestedStatus = String(data.challanStatus || previousStatus).toLowerCase();
+            let nextStatus: RmsChallanModel["challanStatus"];
+            if (requestedStatus === "pending" || requestedStatus === "delivered" || requestedStatus === "cancelled") {
+                nextStatus = requestedStatus;
+            } else {
+                throw new Error("Invalid challan status");
+            }
+            if (previousStatus !== nextStatus) {
+                if (previousStatus !== "pending" || !["delivered", "cancelled"].includes(nextStatus)) {
+                    throw new Error("A delivered or cancelled challan cannot change status; use the serial return workflow for delivered units");
+                }
+                if (currentSerials.length === 0) {
+                    throw new Error("Quantity-only challans cannot transition until their serials are reconciled");
+                }
+
+                const quantitiesByItem = new Map<number, number>();
+                for (const item of existingItems) {
+                    quantitiesByItem.set(
+                        item.itemId,
+                        (quantitiesByItem.get(item.itemId) || 0) + Number(item.deliveredQuantity || 0)
+                    );
+                }
+                for (const [itemId, quantity] of quantitiesByItem) {
+                    const serials = currentSerials.filter(serial => serial.itemId === itemId);
+                    if (serials.length !== quantity || serials.some(serial => serial.status !== "RESERVED")) {
+                        throw new Error(`Pending challan serial allocation is inconsistent for item ${itemId}`);
+                    }
+                    const stock = await qr.manager.findOne(RmsItemStockModel, {
+                        where: { itemId },
+                        lock: { mode: "pessimistic_write" },
+                        loadEagerRelations: false
+                    });
+                    if (!stock) throw new Error(`Stock not found for item ${itemId}`);
+                    if (nextStatus === "delivered") {
+                        stock.onHandQuantity = Number(stock.onHandQuantity || 0) - quantity;
+                        stock.reservedQuantity = Number(stock.reservedQuantity || 0) - quantity;
+                        for (const serial of serials) {
+                            serial.status = "DELIVERED";
+                            await qr.manager.save(RmsSerialNumberModel, serial);
+                            await qr.manager.save(RmsSerialEventModel, {
+                                serialId: serial.id,
+                                itemId,
+                                eventType: "CHALLAN_DELIVERED",
+                                referenceType: "CHALLAN",
+                                referenceId: id,
+                                note: `Delivered to ${existingChallan.companyName}`,
+                                createdBy: data.updatedBy
+                            });
+                        }
+                    } else {
+                        stock.availableQuantity = Number(stock.availableQuantity || 0) + quantity;
+                        stock.reservedQuantity = Number(stock.reservedQuantity || 0) - quantity;
+                        for (const serial of serials) {
+                            serial.status = "IN_STOCK";
+                            serial.challanId = null;
+                            serial.customerName = null;
+                            await qr.manager.save(RmsSerialNumberModel, serial);
+                            await qr.manager.save(RmsSerialEventModel, {
+                                serialId: serial.id,
+                                itemId,
+                                eventType: "CHALLAN_CANCELLED",
+                                referenceType: "CHALLAN",
+                                referenceId: id,
+                                note: "Pending delivery cancelled; serial released to stock",
+                                createdBy: data.updatedBy
+                            });
+                        }
+                    }
+                    if (Number(stock.onHandQuantity || 0) < 0 ||
+                        Number(stock.reservedQuantity || 0) < 0 ||
+                        Number(stock.availableQuantity || 0) < 0) {
+                        throw new Error(`Stock quantity is inconsistent for item ${itemId}`);
+                    }
+                    await qr.manager.save(RmsItemStockModel, stock);
+                }
+            }
+
+            for (const existing of existingItems) {
+                const submitted = items.find(item => Number(item.itemId) === existing.itemId);
+                if (submitted) {
+                    await qr.manager.update(RmsChallanItemModel, existing.id, {
+                        notes: submitted.notes ?? undefined
+                    });
+                }
+            }
+
             // Update challan
             await qr.manager.update(RmsChallanModel, id, {
                 challanNumber: data.challanNumber,
@@ -283,32 +474,9 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 companyName: data.companyName,
                 companyEmail: data.companyEmail,
                 notes: data.notes,
-                challanStatus: data.challanStatus,
+                challanStatus: nextStatus,
                 updatedBy: data.updatedBy
             });
-
-            // Delete existing items
-            await qr.manager.delete(RmsChallanItemModel, { challanId: id });
-
-            const stockRepo = qr.manager.getRepository(RmsItemStockModel);
-
-            // Add new items
-            for (const item of items) {
-                const entity = qr.manager.create(RmsChallanItemModel, {
-                    challanId: id,
-                    itemId: item.itemId,
-                    deliveredQuantity: item.deliveredQuantity ?? 0,
-                    notes: item.notes ?? undefined,
-                    createdBy: data.updatedBy ?? undefined
-                } as DeepPartial<RmsChallanItemModel>);
-
-                await qr.manager.save(entity);
-
-                // STOCK OUT (assuming update means re-deduct, but this might need adjustment)
-                // For simplicity, assuming update doesn't change stock, or handle reversals
-                // But user wants to deduct on save, so perhaps deduct again, but that might over-deduct
-                // For now, skip stock update on update, or implement reversal
-            }
 
             await qr.commitTransaction();
 
@@ -330,6 +498,15 @@ export class RmsChallanRepository implements IRmsChallanRepository {
         await qr.startTransaction();
 
         try {
+            const serials = await qr.manager.find(RmsSerialNumberModel, {
+                where: { challanId: id }
+            });
+            const serialHistoryCount = await qr.manager.count(RmsSerialEventModel, {
+                where: { referenceType: "CHALLAN", referenceId: id }
+            });
+            if (serials.length || serialHistoryCount) {
+                throw new Error("A challan with serial-tracked deliveries cannot be deleted; process a serial return to restore returned units");
+            }
             // Get items to restore stock
             const items = await qr.manager.find(RmsChallanItemModel, { where: { challanId: id } });
             const stockRepo = qr.manager.getRepository(RmsItemStockModel);
@@ -378,6 +555,7 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 i."itemModel",
                 i."itemType",
                 i."itemConfigurations",
+                COALESCE(qi.warranty, i.warranty) AS warranty,
                 COALESCE(ris."availableQuantity", 0) AS "availableStock"
             FROM public.rms_quotation q
             JOIN public.rms_quotation_items qi

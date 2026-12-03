@@ -25,7 +25,7 @@ export class RmsInvoiceService {
             return await this.rmsInvoiceRepository.create(data);
         } catch (error) {
             console.error("Error in create invoice service:", error);
-            throw new Error("Failed to create invoice");
+            throw error;
         }
     }
 
@@ -72,7 +72,7 @@ export class RmsInvoiceService {
             return await this.rmsInvoiceRepository.update(id, data, items);
         } catch (error) {
             console.error("Error updating invoice:", error);
-            throw new Error("Failed to update invoice");
+            throw error;
         }
     }
 
@@ -99,6 +99,7 @@ export class RmsInvoiceService {
                 itemType: item.itemType,
                 itemModel: item.itemModel,
                 itemConfigurations: item.itemConfigurations,
+                warranty: item.warranty || "",
                 unitPrice: item.rmsPrice,
                 quotationQuantity: Number(item.quarterly || 0),
                 availableStock: Number(item.availableStock || 0),
@@ -112,7 +113,7 @@ export class RmsInvoiceService {
         const challanData = await this.rmsInvoiceRepository.getDataByChallanNumber(challanNumber);
 
         if (!challanData.length) {
-            throw new Error("Challan not found");
+            throw new Error("Challan not found or not delivered");
         }
 
         const firstRow = challanData[0];
@@ -131,6 +132,7 @@ export class RmsInvoiceService {
                 itemType: item.itemType,
                 itemModel: item.itemModel,
                 itemConfigurations: item.itemConfigurations,
+                warranty: item.warranty || "",
                 unitPrice: item.rmsPrice,
                 deliveredQuantity: Number(item.deliveredQuantity || 0),
                 availableStock: Number(item.availableStock || 0),
@@ -169,17 +171,21 @@ export class RmsInvoiceService {
                     i."itemModel",
                     i."itemType",
                     i."itemConfigurations",
-                    COALESCE(s."availableQuantity", 0) AS "availableStock",
+                    i.warranty,
+                    COALESCE(serial_stock."availableStock", 0) AS "availableStock",
                     CONCAT(
-                        i."itemName",' | ',
-                        i."itemPrice",' | ',
-                        i."itemModel",' | ',
-                        COALESCE(i."itemConfigurations",''),' | Stock: ',
-                        COALESCE(s."availableQuantity", 0)
+                        i."itemName",' | Model: ',
+                        COALESCE(i."itemModel",''),' | Available: ',
+                        COALESCE(serial_stock."availableStock", 0)
                     ) AS label
                 FROM public.rms_items i
-                LEFT JOIN public.rms_item_stocks s
-                    ON s."itemId" = i.id
+                LEFT JOIN (
+                    SELECT "itemId", COUNT(*)::int AS "availableStock"
+                    FROM public.rms_serial_numbers
+                    WHERE status = 'IN_STOCK'
+                    GROUP BY "itemId"
+                ) serial_stock ON serial_stock."itemId" = i.id
+                WHERE COALESCE(serial_stock."availableStock", 0) > 0
                 ORDER BY i."itemName";
             `;
 
@@ -321,7 +327,13 @@ export class RmsInvoiceService {
                 subtotal += total;
                 itemDiscountTotal += discount;
 
-                const itemLines = wrapText(item.itemName || '', 160, 9);
+                const itemLines = wrapText(
+                    [item.itemName, item.itemModel ? `Model: ${item.itemModel}` : "", item.warranty ? `Warranty: ${item.warranty}` : ""]
+                        .filter(Boolean)
+                        .join(" | "),
+                    160,
+                    9
+                );
                 const rowHeight = Math.max(itemLines.length * 14, 30);
 
                 if (y - rowHeight < 150) {
@@ -462,7 +474,8 @@ export class RmsInvoiceService {
                 i."itemName",
                 i."itemPrice",
                 i."itemModel",
-                i."itemConfigurations"
+                i."itemConfigurations",
+                i.warranty
             FROM public.rms_items i
             WHERE i.id = ANY($1)
         `;
@@ -473,7 +486,10 @@ export class RmsInvoiceService {
             const detail = itemDetails.find((d: any) => d.id === item.itemId);
             return {
                 ...item,
-                ...detail
+                ...detail,
+                warranty: item.warranty !== undefined && item.warranty !== null
+                    ? item.warranty
+                    : detail?.warranty || ""
             };
         });
     }

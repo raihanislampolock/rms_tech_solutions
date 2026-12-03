@@ -25,7 +25,7 @@ export class RmsChallanService {
             return await this.rmsChallanRepository.create(data);
         } catch (error) {
             console.error("Error in create challan service:", error);
-            throw new Error("Failed to create challan");
+            throw error;
         }
     }
 
@@ -72,28 +72,41 @@ export class RmsChallanService {
             return await this.rmsChallanRepository.update(id, data, items);
         } catch (error) {
             console.error("Error updating challan:", error);
-            throw new Error("Failed to update challan");
+            throw error;
         }
     }
 
     // ✅ CREATE FROM QUOTATION
-    public async createFromQuotation(refNumber: string, userId?: number): Promise<IRmsChallan> {
+    public async createFromQuotation(
+        refNumber: string,
+        userId?: number,
+        items?: IRmsChallanItem[]
+    ): Promise<IRmsChallan> {
         try {
             const quotationData = await this.rmsChallanRepository.getDataByQuotationId(refNumber);
 
             if (!quotationData.length) {
                 throw new Error("Quotation not found");
             }
+            if (!items?.length) {
+                throw new Error("Select the physical serial numbers for quotation items before creating a challan");
+            }
 
             const quotation = quotationData[0];
             const challanNumber = await this.generateChallanNumber(quotation.companyName);
-
-            const challanItems: IRmsChallanItem[] = quotationData.map((item: any) => ({
-                itemId: item.itemId,
-                deliveredQuantity: Number(item.quarterly || 0),
-                notes: '',
-                createdBy: userId ? String(userId) : 'system'
-            }));
+            const quotedQuantities = new Map<number, number>();
+            for (const quoteLine of quotationData) {
+                const itemId = Number(quoteLine.itemId);
+                quotedQuantities.set(itemId, (quotedQuantities.get(itemId) || 0) + Number(quoteLine.quarterly || 0));
+            }
+            for (const item of items) {
+                const itemId = Number(item.itemId);
+                const quantity = Number(item.deliveredQuantity);
+                if (!quotedQuantities.has(itemId) || !Number.isInteger(quantity) ||
+                    quantity <= 0 || quantity > Number(quotedQuantities.get(itemId))) {
+                    throw new Error(`Invalid challan quantity for quotation item ${itemId}`);
+                }
+            }
 
             const challan = await this.create({
                 challanNumber,
@@ -103,13 +116,23 @@ export class RmsChallanService {
                 notes: quotation.discriptions || undefined,
                 challanStatus: 'pending',
                 createdBy: userId ? String(userId) : 'system',
-                items: challanItems
+                items: items.map(item => ({
+                    ...item,
+                    itemId: Number(item.itemId),
+                    deliveredQuantity: Number(item.deliveredQuantity),
+                    warranty: item.warranty !== undefined
+                        ? item.warranty
+                        : quotationData.find(
+                            (quoteLine: any) => Number(quoteLine.itemId) === Number(item.itemId)
+                        )?.warranty || "",
+                    createdBy: userId ? String(userId) : 'system'
+                }))
             });
 
             return challan;
         } catch (error) {
             console.error("Error creating challan from quotation:", error);
-            throw new Error("Failed to create challan from quotation");
+            throw error;
         }
     }
 
@@ -136,6 +159,7 @@ export class RmsChallanService {
                 itemModel: item.itemModel,
                 itemConfigurations: item.itemConfigurations,
                 itemPrice: item.itemPrice,
+                warranty: item.warranty || "",
                 deliveredQuantity: Number(item.quarterly || 0),
                 availableStock: Number(item.availableStock || 0),
                 notes: ''
@@ -183,17 +207,21 @@ export class RmsChallanService {
                     i."itemModel",
                     i."itemType",
                     i."itemConfigurations",
-                    COALESCE(s."availableQuantity", 0) AS "availableStock",
+                    i.warranty,
+                    COALESCE(serial_stock."availableStock", 0) AS "availableStock",
                     CONCAT(
-                        i."itemName",' | ',
-                        i."itemPrice",' | ',
-                        i."itemModel",' | ',
-                        COALESCE(i."itemConfigurations",''),' | Stock: ',
-                        COALESCE(s."availableQuantity", 0)
+                        i."itemName",' | Model: ',
+                        COALESCE(i."itemModel",''),' | Available: ',
+                        COALESCE(serial_stock."availableStock", 0)
                     ) AS label
                 FROM public.rms_items i
-                LEFT JOIN public.rms_item_stocks s
-                    ON s."itemId" = i.id
+                LEFT JOIN (
+                    SELECT "itemId", COUNT(*)::int AS "availableStock"
+                    FROM public.rms_serial_numbers
+                    WHERE status = 'IN_STOCK'
+                    GROUP BY "itemId"
+                ) serial_stock ON serial_stock."itemId" = i.id
+                WHERE COALESCE(serial_stock."availableStock", 0) > 0
                 ORDER BY i."itemName";
             `;
 
@@ -436,7 +464,12 @@ export class RmsChallanService {
             for (let i = 0; i < items.length; i++) {
                 const item = items[i];
 
-                const itemLines = wrapText(item.itemName || '', cols[1] - 10, font, 9);
+                const itemLines = wrapText(
+                    [item.itemName, item.warranty ? `Warranty: ${item.warranty}` : ""].filter(Boolean).join(" | "),
+                    cols[1] - 10,
+                    font,
+                    9
+                );
                 const typeLines = wrapText(item.itemType || '', cols[2] - 10, font, 9);
                 const modelLines = wrapText(item.itemModel || '', cols[3] - 10, font, 9);
                 const noteLines = wrapText(item.notes || '', cols[5] - 10, font, 9);
@@ -591,7 +624,8 @@ export class RmsChallanService {
                 i."itemName",
                 i."itemPrice",
                 i."itemModel",
-                i."itemConfigurations"
+                i."itemConfigurations",
+                i.warranty
             FROM public.rms_items i
             WHERE i.id = ANY($1)
         `;
@@ -602,7 +636,10 @@ export class RmsChallanService {
             const detail = itemDetails.find((d: any) => d.id === item.itemId);
             return {
                 ...item,
-                ...detail
+                ...detail,
+                warranty: item.warranty !== undefined && item.warranty !== null
+                    ? item.warranty
+                    : detail?.warranty || ""
             };
         });
     }

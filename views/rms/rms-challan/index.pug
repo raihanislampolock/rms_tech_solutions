@@ -479,6 +479,7 @@ block script
                 itemName: row.itemName,
                 itemType: row.itemType,
                 itemModel: row.itemModel,
+                warranty: row.warranty,
                 itemConfigurations: row.itemConfigurations,
                 deliveredQuantity: row.deliveredQuantity,
                 itemNotes: row.itemNotes
@@ -552,6 +553,7 @@ block script
                         <th>Item Name</th>
                         <th>Type</th>
                         <th>Model</th>
+                        <th>Warranty</th>
                         <th>Specification</th>
                         <th>Delivered Qty</th>
                         <th>Line Operations Info</th>
@@ -563,6 +565,7 @@ block script
                           <td style="font-weight: 500;">${i.itemName ?? '-'}</td>
                           <td>${i.itemType ?? '-'}</td>
                           <td>${i.itemModel ?? '-'}</td>
+                          <td>${i.warranty ?? '-'}</td>
                           <td>${i.itemConfigurations ?? '-'}</td>
                           <td style="font-weight: 700;">${i.deliveredQuantity ?? '-'}</td>
                           <td>${i.itemNotes ?? '-'}</td>
@@ -808,6 +811,8 @@ block script
         const itemSelect = document.getElementById('itemSelect');
         const deliveredQuantity = document.getElementById('deliveredQuantity');
         const itemStock = document.getElementById('itemStock');
+        const serialNumbersInput = document.getElementById('serialNumbers');
+        const availableSerialsHelp = document.getElementById('availableSerialsHelp');
     
         const challanNumber = document.getElementById('challanNumber');
         const quotationId = document.getElementById('quotationId');
@@ -902,8 +907,11 @@ block script
     
             challanNumber.value = '';
             quotationId.value = '';
+            challanStatus.value = 'pending';
             deliveredQuantity.value = '';
             itemStock.value = '';
+            serialNumbersInput.value = '';
+            availableSerialsHelp.textContent = 'Available serial numbers load when you select an item.';
     
             renderCart();
         }
@@ -911,9 +919,21 @@ block script
         // ========================
         // SHOW STOCK ON SELECT
         // ========================
-        itemSelect?.addEventListener('change', function () {
+        itemSelect?.addEventListener('change', async function () {
             const opt = this.options[this.selectedIndex];
             itemStock.value = opt.dataset.stock || 0;
+            serialNumbersInput.value = '';
+            try {
+                const response = await fetch(`/api/rms/serials/available/${encodeURIComponent(this.value)}`);
+                const result = await response.json();
+                if (!result.status) throw new Error(result.message || 'Unable to load available serials');
+                const values = result.data.map(serial => serial.serialNumber);
+                availableSerialsHelp.textContent = values.length
+                    ? `Available serial numbers: ${values.join(', ')}`
+                    : 'No serial-tagged units are currently available; reconcile existing stock first.';
+            } catch (error) {
+                availableSerialsHelp.textContent = error.message || 'Failed to load available serials';
+            }
         });
     
         // ========================
@@ -953,17 +973,23 @@ block script
     
             const stock = Number(opt.dataset.stock || 0);
             const qty = Number(deliveredQuantity.value);
+            const serialNumbers = serialNumbersInput.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
     
             if (!itemId) return swal("Warning", "Select item", "warning");
             if (!qty || qty <= 0) return swal("Warning", "Enter quantity", "warning");
             if (qty > stock) return swal("Warning", "Quantity exceeds stock", "warning");
+            if (serialNumbers.length !== qty || new Set(serialNumbers).size !== serialNumbers.length) {
+                return swal("Warning", "Enter one unique serial number for each dispatched unit", "warning");
+            }
             if (cart.find(x => x.itemId == itemId)) return swal("Warning", "Already added", "warning");
     
             cart.push({
                 itemId,
                 itemName: opt.dataset.name || opt.text,
+                warranty: opt.dataset.warranty || '',
                 availableStock: stock,
                 deliveredQuantity: qty,
+                serialNumbers,
                 notes: ''
             });
     
@@ -972,6 +998,7 @@ block script
             itemSelect.value = '';
             deliveredQuantity.value = '';
             itemStock.value = '';
+            serialNumbersInput.value = '';
         });
     
         // ========================
@@ -1007,7 +1034,7 @@ block script
             if (!cart.length) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="5" class="text-center">No item added yet.</td>
+                        <td colspan="6" class="text-center">No item added yet.</td>
                     </tr>
                 `;
                 return;
@@ -1017,8 +1044,10 @@ block script
                 tbody.innerHTML += `
                     <tr>
                         <td>${item.itemName}</td>
+                        <td>${item.warranty || '-'}</td>
                         <td>${item.availableStock}</td>
                         <td>${item.deliveredQuantity}</td>
+                        <td><textarea class="form-control serialNumbersLine" data-index="${i}" rows="2">${escapeHtml((item.serialNumbers || []).join('\n'))}</textarea></td>
                         <td>
                             <input type="text"
                                    class="form-control noteInput"
@@ -1035,6 +1064,24 @@ block script
                 `;
             });
         }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
+        document.addEventListener('input', function (e) {
+            if (!e.target.classList.contains('serialNumbersLine')) return;
+            const item = cart[Number(e.target.dataset.index)];
+            if (item) {
+                item.serialNumbers = e.target.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+            }
+        });
     
         // ========================
         // LOAD EDIT
@@ -1060,8 +1107,10 @@ block script
                 cart = (c.items || []).map(i => ({
                     itemId: i.itemId,
                     itemName: i.itemName,
+                    warranty: i.warranty || '',
                     availableStock: Number(i.availableStock || 0),
                     deliveredQuantity: Number(i.deliveredQuantity),
+                    serialNumbers: i.serialNumbers || [],
                     notes: i.notes || ''
                 }));
     
@@ -1195,8 +1244,10 @@ block script
                 cart = (quotation.items || []).map(item => ({
                     itemId: item.itemId,
                     itemName: item.itemName,
+                    warranty: item.warranty || '',
                     availableStock: Number(item.availableStock || 0),
                     deliveredQuantity: Number(item.deliveredQuantity || 0),
+                    serialNumbers: item.serialNumbers || [],
                     notes: item.notes || ''
                 }));
 

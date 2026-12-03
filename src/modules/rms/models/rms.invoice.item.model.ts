@@ -21,6 +21,9 @@ export class RmsInvoiceItemModel {
     @Column({ name: "totalPrice", type: "decimal", precision: 10, scale: 2, nullable: true })
     totalPrice?: number;
 
+    @Column({ type: "varchar", length: 255, nullable: true })
+    warranty?: string;
+
     @Column({ type: "decimal", precision: 10, scale: 2, nullable: true })
     itemDiscountAmount?: number;
 

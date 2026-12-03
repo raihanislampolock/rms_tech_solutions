@@ -6,6 +6,8 @@ export interface IRmsPurchaseItem {
     purchaseId?: number;
     itemId: number;
     quantity: number;
+    serialNumbers?: string[];
+    warranty?: string | null;
     unitPrice?: string | null;
     totalPrice?: string | null;
     notes?: string | null;

@@ -6,6 +6,8 @@ export interface IRmsChallanItem {
     itemType?: string;
     itemName?: string;
     deliveredQuantity: number; // ✅ REQUIRED (important)
+    warranty?: string;
+    serialNumbers?: string[];
     notes?: string;
     createdBy?: string;
     created_at?: Date;

@@ -79,7 +79,8 @@
                         option(
                           value=item.id,
                           data-price=item.itemPrice,
-                          data-name=item.itemName
+                          data-name=item.itemName,
+                          data-warranty=item.warranty
                         ) #{item.itemName}
 
               .col-md-2
@@ -99,6 +100,11 @@
                 .form-group.mb-md-0
                   label(style="font-weight: 500; color: #4a5568; margin-bottom: 0.4rem; font-size: 0.9rem;") Line Custom Description
                   input.form-control.modern-control(type='text', id='itemDescription', placeholder='Specifications or modifications...', style="border: 1px solid #cbd5e0; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.95rem;")
+
+              .col-md-12.mt-3
+                .form-group.mb-0
+                  label(style="font-weight: 500; color: #4a5568; margin-bottom: 0.4rem; font-size: 0.9rem;") Physical Serial Numbers
+                  textarea.form-control(id='serialNumbers', rows='2', placeholder='Scan or paste one serial number per line; count must match quantity', style="border: 1px solid #cbd5e0; border-radius: 8px;")
 
               .row.mt-2.justify-content-center
               .col-md-11.col-12
@@ -120,13 +126,15 @@
                   tr
                     th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem;") Item Name
                     th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem;") Description
+                    th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem;") Warranty
                     th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem; text-align: center;") Quantity
+                    th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem;") Serial Numbers
                     th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem; text-align: right;") Unit Price
                     th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem; text-align: right;") Total Cost
                     th(style="background-color: #580db4; color: white; font-weight: 500; padding: 0.85rem 1.25rem; border: none; font-size: 0.9rem; text-align: center; width: 80px;") Action
                 tbody
                   tr.no-data-row
-                    td.text-center(colspan='6' style="padding: 2.5rem; color: #a0aec0; font-size: 0.95rem;")
+                    td.text-center(colspan='8' style="padding: 2.5rem; color: #a0aec0; font-size: 0.95rem;")
                       i.fa.fa-folder-open.mr-2(style="font-size: 1.2rem; vertical-align: middle; color: #cbd5e0;")
                       | No entries added to payload registry yet.
 

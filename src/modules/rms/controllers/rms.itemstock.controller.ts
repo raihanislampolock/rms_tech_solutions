@@ -147,6 +147,9 @@ export class RmsItemStockController extends Controller {
                 { header: "On Hand Quantity", key: "onHandQuantity", width: 25 },
                 { header: "Reserved Quantity", key: "reservedQuantity", width: 25 },
                 { header: "Available Quantity", key: "availableQuantity", width: 25 },
+                { header: "Serial-Available Quantity", key: "serialAvailableQuantity", width: 28 },
+                { header: "Reserved Serial Quantity", key: "serialReservedQuantity", width: 25 },
+                { header: "Untagged On-Hand Quantity", key: "untaggedOnHandQuantity", width: 28 },
                 { header: "Last Purchase Price", key: "lastPurchasePrice", width: 20 },
                 { header: "Last Purchase Date", key: "lastPurchaseDate", width: 20 },
                 { header: "Notes", key: "notes", width: 15 }
@@ -160,6 +163,9 @@ export class RmsItemStockController extends Controller {
                     onHandQuantity: row.onHandQuantity ?? 0,
                     reservedQuantity: row.reservedQuantity ?? 0,
                     availableQuantity: row.availableQuantity ?? 0,
+                    serialAvailableQuantity: row.serialAvailableQuantity ?? 0,
+                    serialReservedQuantity: row.serialReservedQuantity ?? 0,
+                    untaggedOnHandQuantity: row.untaggedOnHandQuantity ?? 0,
                     lastPurchasePrice: row.lastPurchasePrice ?? 0,
                     lastPurchaseDate: row.lastPurchaseDate ?? "",
                     notes: row.notes ?? ""

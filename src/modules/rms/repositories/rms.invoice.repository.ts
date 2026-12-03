@@ -7,7 +7,9 @@ import {
 import { RmsInvoiceModel } from "../models/rms.invoice.model";
 import { RmsInvoiceItemModel } from "../models/rms.invoice.item.model";
 import { RmsItemStockModel } from "../models/rms.itemstock.model";
-import { DeepPartial } from "typeorm";
+import { DeepPartial, EntityManager } from "typeorm";
+import { RmsSerialNumberModel } from "../models/rms.serial-number.model";
+import { RmsSerialEventModel } from "../models/rms.serial-event.model";
 
 export class RmsInvoiceRepository implements IRmsInvoiceRepository {
 
@@ -17,7 +19,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
     // ✅ CREATE (Parent + Items)
     public async create(
         data: Partial<IRmsInvoice>,
-        updateStock: boolean = true
+        updateStock: boolean = false
     ): Promise<IRmsInvoice> {
         const qr = AppDataSource.createQueryRunner();
 
@@ -114,12 +116,24 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                     // ========================
                     // CREATE INVOICE ITEM
                     // ========================
+                    const warrantyRows = await qr.query(
+                        `SELECT CASE
+                                  WHEN $1::varchar IS NOT NULL THEN $1::varchar
+                                  ELSE COALESCE(ci.warranty, i.warranty)
+                                END AS warranty
+                         FROM public.rms_items i
+                         LEFT JOIN public.rms_challan_items ci
+                           ON ci."itemId" = i.id AND ci."challanId" = $2
+                         WHERE i.id = $3`,
+                        [item.warranty ?? null, data.challanId || null, Number(item.itemId)]
+                    );
                     const itemData: DeepPartial<RmsInvoiceItemModel> = {
                         invoiceId: savedInvoice.id,
                         itemId: Number(item.itemId),
                         quantity: qty,
                         unitPrice: Number(item.unitPrice || 0),
                         totalPrice: Number(item.totalPrice || 0),
+                        warranty: warrantyRows[0]?.warranty || null,
                         itemDiscountAmount: Number(
                             item.itemDiscountAmount || 0
                         ),
@@ -144,6 +158,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                         quantity: qty,
                         unitPrice: Number(item.unitPrice || 0),
                         totalPrice: Number(item.totalPrice || 0),
+                        warranty: itemData.warranty || "",
                         itemDiscountAmount: Number(
                             item.itemDiscountAmount || 0
                         ),
@@ -158,6 +173,18 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                         stock.availableQuantity -= qty;
 
                         await stockRepo.save(stock);
+                    }
+
+                    if (String(data.invoiceStatus || "").toLowerCase() !== "cancelled") {
+                        await this.linkInvoiceSerials(
+                            qr.manager,
+                            savedInvoice.id,
+                            data.challanId ? Number(data.challanId) : undefined,
+                            Number(item.itemId),
+                            qty,
+                            data.companyName || "",
+                            data.createdBy
+                        );
                     }
                 }
             }
@@ -212,6 +239,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
             SELECT
                 i.id,
                 i."invoiceNumber",
+                i."challanId",
                 i."companyName",
                 i."companyEmail",
                 i."invoiceStatus",
@@ -221,6 +249,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 ii."unitPrice",
                 ii."totalPrice",
                 ii."itemDiscountAmount",
+                COALESCE(ii.warranty, it.warranty) AS warranty,
                 i."discountAmount",
                 i."taxAmount",
                 (
@@ -261,10 +290,12 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 ii."totalPrice",
                 ii."itemDiscountAmount",
                 ii.notes,
+                ii.warranty,
                 it."itemName",
                 it."itemType",
                 it."itemModel",
                 it."itemConfigurations",
+                it.warranty,
                 u.username,
                 u."empId",
                 u2."empId"
@@ -310,11 +341,13 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 i.notes as "invoiceNotes",
                 i."taxAmount",
                 i."discountAmount",
+                i."challanId",
                 ii."itemId",
                 ii."quantity",
                 ii."unitPrice",
                 ii."totalPrice",
                 ii."itemDiscountAmount",
+                COALESCE(ii.warranty, it.warranty) AS warranty,
                 ii.notes as "itemNotes",
                 it."itemName",
                 it."itemType",
@@ -340,6 +373,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
         const invoice: any = {
             id: result[0].id,
             invoiceNumber: result[0].invoiceNumber,
+            challanId: result[0].challanId,
             companyName: result[0].companyName,
             companyEmail: result[0].companyEmail,
             invoiceStatus: result[0].invoiceStatus,
@@ -362,6 +396,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                     itemType: row.itemType,
                     itemModel: row.itemModel,
                     itemConfigurations: row.itemConfigurations,
+                    warranty: row.warranty || "",
                     quantity: row.quantity,
                     unitPrice: row.unitPrice,
                     totalPrice: row.totalPrice,
@@ -386,6 +421,27 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
         await qr.startTransaction();
 
         try {
+            const previousSerials = await qr.manager.find(RmsSerialNumberModel, {
+                where: { invoiceId: id }
+            });
+            for (const serial of previousSerials) {
+                serial.invoiceId = null;
+                await qr.manager.save(RmsSerialNumberModel, serial);
+                await qr.manager.save(RmsSerialEventModel, {
+                    serialId: serial.id,
+                    itemId: serial.itemId,
+                    eventType: String(data.invoiceStatus || "").toLowerCase() === "cancelled"
+                        ? "INVOICE_CANCELLED"
+                        : "INVOICE_REVISED",
+                    referenceType: "INVOICE",
+                    referenceId: id,
+                    note: String(data.invoiceStatus || "").toLowerCase() === "cancelled"
+                        ? "Invoice cancelled; serial remains delivered"
+                        : "Invoice serial assignment revised",
+                    createdBy: data.updatedBy
+                });
+            }
+
             // Calculate totals and preserve line discounts
             let totalAmount = 0;
 
@@ -420,18 +476,42 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
 
             // Add new items
             for (const item of items) {
+                const warrantyRows = await qr.query(
+                    `SELECT CASE
+                              WHEN $1::varchar IS NOT NULL THEN $1::varchar
+                              ELSE COALESCE(ci.warranty, i.warranty)
+                            END AS warranty
+                     FROM public.rms_items i
+                     LEFT JOIN public.rms_challan_items ci
+                       ON ci."itemId" = i.id AND ci."challanId" = $2
+                     WHERE i.id = $3`,
+                    [item.warranty ?? null, data.challanId || null, Number(item.itemId)]
+                );
                 const entity = qr.manager.create(RmsInvoiceItemModel, {
                     invoiceId: id,
                     itemId: item.itemId,
                     quantity: item.quantity ?? 0,
                     unitPrice: item.unitPrice ?? 0,
                     totalPrice: item.totalPrice ?? 0,
+                    warranty: warrantyRows[0]?.warranty || null,
                     itemDiscountAmount: Number(item.itemDiscountAmount || 0),
                     notes: item.notes ?? undefined,
                     createdBy: data.updatedBy
                 });
 
                 await qr.manager.save(entity);
+                if (String(data.invoiceStatus || "").toLowerCase() !== "cancelled") {
+                    await this.linkInvoiceSerials(
+                        qr.manager,
+                        id,
+                        data.challanId ? Number(data.challanId) : undefined,
+                        Number(item.itemId),
+                        Number(item.quantity || 0),
+                        data.companyName || "",
+                        data.updatedBy,
+                        "INVOICE_UPDATED"
+                    );
+                }
             }
 
             await qr.commitTransaction();
@@ -466,6 +546,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 i."itemModel",
                 i."itemType",
                 i."itemConfigurations",
+                COALESCE(qi.warranty, i.warranty) AS warranty,
                 COALESCE(ris."availableQuantity", 0) AS "availableStock"
             FROM public.rms_quotation q
             JOIN public.rms_quotation_items qi
@@ -498,14 +579,57 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 i."itemModel",
                 i."itemType",
                 i."itemConfigurations",
+                COALESCE(ci.warranty, i.warranty) AS warranty,
                 COALESCE(rs."availableQuantity", 0) AS "availableStock"
                 from public.rms_challans c
                 left join public.rms_challan_items ci on c.id = ci."challanId"
                 left join public.rms_items i on ci."itemId" = i.id
                 left join public.rms_item_stocks rs on i.id = rs."itemId"
             WHERE c."challanNumber" = $1
+              AND LOWER(c."challanStatus") = 'delivered'
         `;
 
         return await AppDataSource.query(query, [challanNumber]);
+    }
+
+    private async linkInvoiceSerials(
+        manager: EntityManager,
+        invoiceId: number,
+        challanId: number | undefined,
+        itemId: number,
+        quantity: number,
+        customerName: string,
+        createdBy?: string,
+        eventType = "INVOICE_ISSUED"
+    ): Promise<void> {
+        if (!challanId) return;
+        const serials = await manager.query(
+            `SELECT * FROM public.rms_serial_numbers
+             WHERE "challanId" = $1 AND "itemId" = $2 AND status = 'DELIVERED'
+               AND ("invoiceId" IS NULL OR "invoiceId" = $3)
+               AND "customerName" = $4
+             ORDER BY id
+             LIMIT $5
+             FOR UPDATE`,
+            [challanId, itemId, invoiceId, customerName, quantity]
+        );
+        if (serials.length !== quantity) {
+            throw new Error(`Challan ${challanId} does not have ${quantity} unassigned delivered serials for item ${itemId}`);
+        }
+        for (const serialRow of serials) {
+            const serial = serialRow as RmsSerialNumberModel;
+            serial.invoiceId = invoiceId;
+            serial.customerName = customerName;
+            await manager.save(RmsSerialNumberModel, serial);
+            await manager.save(RmsSerialEventModel, {
+                serialId: serial.id,
+                itemId: serial.itemId,
+                eventType,
+                referenceType: "INVOICE",
+                referenceId: invoiceId,
+                note: `Invoiced to ${customerName || "customer"}`,
+                createdBy
+            });
+        }
     }
 }

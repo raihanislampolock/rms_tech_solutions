@@ -25,6 +25,8 @@ import { WebsiteOrder } from "./modules/website/models/website_order";
 import { WebsiteOrderItem } from "./modules/website/models/website_order_items";
 import { WebsiteCustomer } from "./modules/website/models/website.customer.model";
 import { RmsMediaModel } from "./modules/rms-media/models/RmsMediaModel";
+import { RmsSerialNumberModel } from "./modules/rms/models/rms.serial-number.model";
+import { RmsSerialEventModel } from "./modules/rms/models/rms.serial-event.model";
 
 
 const APP_CONFIG: Config = new Config(JSON.parse(fs.readFileSync("config.json").toString()));
@@ -40,7 +42,7 @@ export const AppDataSource = new DataSource({
     entities: [UserModel, RoleModel, ProviderModel, PermissionModel, EmailConfigModel, RmsItemsModel, RmsItemStockModel, RmsPurchaseModel,
                 RmsPurchaseItemModel, RmsStockTransactionModel, RmsQuotationModel, RmsQuotationItemModel, RmsStockMovementModel, RmsChallanModel,
                 RmsChallanItemModel, RmsInvoiceModel, RmsInvoiceItemModel, RmsTermsAndConditionsModel, WebsiteProductModel, WebsiteOrder, WebsiteOrderItem
-                , WebsiteCustomer, RmsMediaModel],
+                , WebsiteCustomer, RmsMediaModel, RmsSerialNumberModel, RmsSerialEventModel],
     synchronize: true, // Automatically sync entity schema (disable in production)
     logging: false,
 });
@@ -132,4 +134,3 @@ const createSequences = async (): Promise<void> => {
         console.error('Error creating sequences:', error);
     }
 };
-

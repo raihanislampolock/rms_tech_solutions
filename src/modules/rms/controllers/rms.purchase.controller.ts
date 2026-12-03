@@ -415,6 +415,7 @@ export class RmsPurchaseController extends Controller {
                 { header: "Item Type", key: "itemType", width: 20 },
                 { header: "Item Model", key: "itemModel", width: 25 },
                 { header: "Manufacture Origin", key: "manufactureOrigin", width: 25 },
+                { header: "Warranty", key: "warranty", width: 30 },
 
                 { header: "Quantity", key: "quantity", width: 15 },
                 { header: "Unit Price", key: "unitPrice", width: 15 },
@@ -445,6 +446,7 @@ export class RmsPurchaseController extends Controller {
                     itemType: row.itemType ?? "",
                     itemModel: row.itemModel ?? "",
                     manufactureOrigin: row.manufactureOrigin ?? "",
+                    warranty: row.warranty ?? "",
 
                     quantity: row.quantity ?? 0,
                     unitPrice: row.unitPrice ?? 0,

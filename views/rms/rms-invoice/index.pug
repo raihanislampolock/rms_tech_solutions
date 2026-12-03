@@ -448,6 +448,7 @@ block script
                 itemType: row.itemType,
                 itemModel: row.itemModel,
                 itemConfigurations: row.itemConfigurations,
+                warranty: row.warranty,
                 itemPrice: row.itemPrice,
                 deliveredQuantity: row.deliveredQuantity,
                 unitPrice: Number(row.unitPrice || 0),
@@ -527,6 +528,7 @@ block script
                         <th>Item Type</th>
                         <th>Item Code</th>
                         <th>Item Configuration Specifications</th>
+                        <th>Warranty</th>
                         <th>Qty Issued</th>
                         <th>Unit Price</th>
                         <th>Gross Total</th>
@@ -541,6 +543,7 @@ block script
                           <td>${i.itemType ?? '-'}</td>
                           <td><code style="color: #ed4014;">${i.itemModel ?? '-'}</code></td>
                           <td>${i.itemConfigurations ?? '-'}</td>
+                          <td>${i.warranty ?? '-'}</td>
                           <td style="font-weight: 700;">${i.deliveredQuantity ?? '0'}</td>
                           <td style="font-weight: 700;">${format(i.unitPrice)}</td>
                           <td style="font-weight: 700; color: #065f46;">${format(i.totalPrice)}</td>
@@ -549,12 +552,12 @@ block script
                         </tr>
                       `).join('')}
                       <tr style="background:#f1f5f9;">
-                        <td colspan="4" style="text-align:right; font-weight: 700; color: #2d3748;">Aggregated Quantity:</td>
+                        <td colspan="5" style="text-align:right; font-weight: 700; color: #2d3748;">Aggregated Quantity:</td>
                         <td style="font-weight: 700; color: #2d3748;">${totalQty} Units</td>
                         <td style="font-weight: 700; color: #2d3748;">${totalUnitPrice} BDT</td>
                         <td style="font-weight: 700; color: #065f46;">${totalGrossPrice} BDT</td>
                         <td style="font-weight: 700; color: #991b1b;">${totalItemDiscount} BDT</td>
-                        <td colspan="4"></td>
+                        <td>-</td>
                       </tr>
                     </tbody>
                   </table>
@@ -718,6 +721,7 @@ block script
 
         const invoiceNumber = document.getElementById('invoiceNumber');
         const quotationId = document.getElementById('quotationId');
+        const challanId = document.getElementById('challanId');
         const companyName = document.getElementById('companyName');
         const companyEmail = document.getElementById('companyEmail');
         const invoiceStatus = document.getElementById('invoiceStatus');
@@ -900,6 +904,7 @@ block script
 
             setValue(invoiceNumber);
             setValue(quotationId);
+            setValue(challanId);
             setValue(companyName);
             setValue(companyEmail);
             setValue(invoiceStatus, 'pending');
@@ -964,6 +969,7 @@ block script
             cart.push({
                 itemId,
                 itemName: opt.dataset.name || opt.text,
+                warranty: opt.dataset.warranty || '',
                 availableStock: stock,
                 quantity: qty,
                 unitPrice,
@@ -1073,7 +1079,7 @@ block script
             if (!cart.length) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="9" class="text-center">
+                        <td colspan="10" class="text-center">
                             No item added yet.
                         </td>
                     </tr>
@@ -1086,6 +1092,7 @@ block script
                     <tr>
                         <!-- Item -->
                         <td>${item.itemName || ''}</td>
+                        <td>${item.warranty || '-'}</td>
 
                         <!-- Stock -->
                         <td class="text-center">
@@ -1252,6 +1259,7 @@ block script
                 quotationId: quotationId.value
                     ? Number(quotationId.value)
                     : undefined,
+                challanId: challanId.value ? Number(challanId.value) : undefined,
 
                 companyName: companyName.value?.trim(),
                 companyEmail: companyEmail.value?.trim(),
@@ -1278,7 +1286,8 @@ block script
                     itemDiscountPercent: Number(item.itemDiscountPercent || 0),
                     itemDiscountAmount: Number(item.itemDiscountAmount || 0),
 
-                    notes: item.notes || ''
+                    notes: item.notes || '',
+                    warranty: item.warranty || ''
                 }))
             };
 
@@ -1403,6 +1412,7 @@ block script
                 // Basic information
                 setValue(invoiceNumber, invoice.invoiceNumber || '');
                 setValue(quotationId, invoice.quotationId || '');
+                setValue(challanId, invoice.challanId || '');
                 setValue(companyName, invoice.companyName || '');
                 setValue(companyEmail, invoice.companyEmail || '');
                 setValue(invoiceStatus, invoice.invoiceStatus || 'pending');
@@ -1475,7 +1485,8 @@ block script
                             (gross - itemDiscountAmount)
                         ),
                         // Repository returns itemNotes
-                        notes: item.itemNotes || item.notes || ''
+                        notes: item.itemNotes || item.notes || '',
+                        warranty: item.warranty || ''
                     };
                 });
 
@@ -1633,7 +1644,8 @@ block script
                     itemDiscountPercent: itemDiscountPercent,
                     itemDiscountAmount: Number(itemDiscountAmount || 0),
                     totalPrice: Number(totalPrice || 0),
-                    notes: item.notes || ''
+                    notes: item.notes || '',
+                    warranty: item.warranty || ''
                 };
             });
 
@@ -1806,7 +1818,8 @@ block script
                     itemDiscountPercent,
                     itemDiscountAmount: Number(itemDiscountAmount || 0),
                     totalPrice: Number(totalPrice || 0),
-                    notes: item.notes || ''
+                    notes: item.notes || '',
+                    warranty: item.warranty || ''
                 };
             });
 

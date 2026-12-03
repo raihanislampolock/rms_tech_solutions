@@ -15,6 +15,9 @@ export class RmsChallanItemModel {
     @Column({ name: "deliveredQuantity", type: "int", nullable: true })
     deliveredQuantity?: number;
 
+    @Column({ type: "varchar", length: 255, nullable: true })
+    warranty?: string;
+
     @Column({ name: "notes", type: "text", nullable: true })
     notes?: string;
 

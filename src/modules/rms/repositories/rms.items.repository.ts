@@ -14,6 +14,7 @@ export class RmsItemsRepository implements IRmsItemsRepository {
                 itemPrice: rmsItemsData.itemPrice,
                 itemConfigurations: rmsItemsData.itemConfigurations,
                 itemModel: rmsItemsData.itemModel,
+                warranty: rmsItemsData.warranty ?? null,
                 files: rmsItemsData.files,
                 createdBy: rmsItemsData.createdBy,
                 createdAt: new Date(),
@@ -44,6 +45,7 @@ export class RmsItemsRepository implements IRmsItemsRepository {
                         i."itemName" ILIKE $${params.length + 1} OR
                         i."itemConfigurations" ILIKE $${params.length + 1} OR
                         i."itemModel" ILIKE $${params.length + 1} OR
+                        i.warranty ILIKE $${params.length + 1} OR
                         i."itemPrice" ILIKE $${params.length + 1}
                     )
                 `);
@@ -66,6 +68,7 @@ export class RmsItemsRepository implements IRmsItemsRepository {
                 i."itemPrice",
                 i."itemConfigurations",
                 i."itemModel",
+                i.warranty,
                 i.files,
                 u."empId" as "createdBy",
                 u2."empId" as "updatedBy",
@@ -113,6 +116,7 @@ export class RmsItemsRepository implements IRmsItemsRepository {
                 i."itemPrice",
                 i."itemConfigurations",
                 i."itemModel",
+                i.warranty,
                 i.files,
                 u."empId" as "createdBy",
                 u2."empId" as "updatedBy",
@@ -144,8 +148,9 @@ export class RmsItemsRepository implements IRmsItemsRepository {
                     "itemPrice" = $5,
                     "itemConfigurations" = $6,
                     "itemModel" = $7,
-                    "files" = $8,
-                    "updatedBy" = $9,
+                    warranty = $8,
+                    "files" = $9,
+                    "updatedBy" = $10,
                     updated_at = NOW()
                 WHERE
                     "id" = $1
@@ -159,6 +164,7 @@ export class RmsItemsRepository implements IRmsItemsRepository {
                 data.itemPrice,
                 data.itemConfigurations,
                 data.itemModel,
+                data.warranty ?? null,
                 data.files,
                 data.updatedBy
             ];

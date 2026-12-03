@@ -39,6 +39,7 @@ export class RmsQuotationRepository implements IRmsQuotationRepository {
                     itemId: item.itemId,
                     rmsPrice: item.rmsPrice,
                     quarterly: item.quarterly ?? null,
+                    warranty: item.warranty ?? null,
                     createdBy: data.createdBy
                 }));
 
@@ -110,6 +111,7 @@ export class RmsQuotationRepository implements IRmsQuotationRepository {
                 i."itemType",
                 i."manufactureOrigin",
                 i."itemModel",
+                COALESCE(qi.warranty, i.warranty) AS warranty,
                 i.files,
                 u."empId" as "createdBy",
                 u2."empId" as "updatedBy",
@@ -165,8 +167,10 @@ export class RmsQuotationRepository implements IRmsQuotationRepository {
                 i."itemName",
                 i."itemType",
                 i."itemModel",
+                i."manufactureOrigin",
                 i."itemConfigurations",
                 i."itemPrice",
+                COALESCE(qi.warranty, i.warranty) AS warranty,
                 qi."rmsPrice",
                 qi."quarterly"
             FROM rms_quotation q
@@ -198,8 +202,10 @@ export class RmsQuotationRepository implements IRmsQuotationRepository {
                 itemName: r.itemName,
                 itemType: r.itemType,
                 itemModel: r.itemModel,
+                manufactureOrigin: r.manufactureOrigin || "",
                 itemConfigurations: r.itemConfigurations,
                 itemPrice: Number(r.itemPrice),
+                warranty: r.warranty || "",
                 rmsPrice: Number(r.rmsPrice),
                 quarterly: Number(r.quarterly)
             }))
@@ -246,6 +252,7 @@ export class RmsQuotationRepository implements IRmsQuotationRepository {
                     itemId: item.itemId,
                     rmsPrice: item.rmsPrice,
                     quarterly: item.quarterly ?? null,
+                    warranty: item.warranty ?? null,
                     createdBy: data.updatedBy
                 }));
 
@@ -276,16 +283,25 @@ export class RmsQuotationRepository implements IRmsQuotationRepository {
                 i.id,
                 CONCAT(
                     i."itemName",' | ',
-                    i."itemPrice",' | ',
                     i."itemModel",' | ',
-                    COALESCE(i."itemConfigurations",'')
+                    'Available: ',
+                    COALESCE(serial_stock."availableStock", 0)
                 ) AS label,
                 i."itemPrice",
                 i."itemName",
                 i."itemModel",
                 i."itemType",
-                i."itemConfigurations"
+                i."itemConfigurations",
+                COALESCE(serial_stock."availableStock", 0) AS "availableStock",
+                i.warranty
             FROM public.rms_items i
+            LEFT JOIN (
+                SELECT "itemId", COUNT(*)::int AS "availableStock"
+                FROM public.rms_serial_numbers
+                WHERE status = 'IN_STOCK'
+                GROUP BY "itemId"
+            ) serial_stock ON serial_stock."itemId" = i.id
+            WHERE COALESCE(serial_stock."availableStock", 0) > 0
             ORDER BY i."itemName"
         `;
 

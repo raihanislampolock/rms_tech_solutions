@@ -1,0 +1,160 @@
+extends ../../layout
+
+block content
+  section.content-header
+    h1 Serial Number Tracking
+  section.content
+    .row
+      .col-md-6
+        .box.box-primary
+          .box-header.with-border
+            h3.box-title Look up a product serial
+          .box-body
+            .input-group
+              input.form-control#serialLookup(type='text', placeholder='Scan or enter a serial number')
+              span.input-group-btn
+                button.btn.btn-primary#lookupButton(type='button') Search
+            pre#serialHistory.mt-3(style='white-space: pre-wrap; display: none;')
+      .col-md-6
+        .box.box-success
+          .box-header.with-border
+            h3.box-title Receive customer returns
+          .box-body
+            p Returned units are restored to sellable stock. Each serial must currently be delivered.
+            .form-group
+              label(for='returnSerials') Serial numbers
+              textarea.form-control#returnSerials(rows='5', placeholder='Enter one delivered serial number per line')
+            .form-group
+              label(for='returnNote') Return note
+              textarea.form-control#returnNote(rows='2', placeholder='Optional return details')
+            button.btn.btn-success#returnButton(type='button') Receive return
+    .row
+      .col-md-12
+        .box.box-warning
+          .box-header.with-border
+            h3.box-title Reconcile existing quantity-only stock
+          .box-body
+            p Existing stock without recorded serials cannot be delivered. Register the actual serials against their original purchase line; reconciliation does not change stock quantities.
+            .row
+              .col-md-4
+                .form-group
+                  label(for='reconcileItem') Item
+                  select.form-control#reconcileItem
+                    option(value='') Select an item with untagged stock
+              .col-md-4
+                .form-group
+                  label(for='reconcilePurchaseLine') Purchase line
+                  select.form-control#reconcilePurchaseLine
+                    option(value='') Select original purchase
+              .col-md-4
+                .form-group
+                  label(for='reconcileSerials') Physical serial numbers
+                  textarea.form-control#reconcileSerials(rows='2', placeholder='One actual serial number per line')
+            .form-group
+              label(for='reconcileNote') Reconciliation note
+              input.form-control#reconcileNote(type='text', placeholder='Optional count/check details')
+            button.btn.btn-warning#reconcileButton(type='button') Reconcile serials
+
+block script
+  script.
+    document.getElementById('lookupButton').addEventListener('click', async function () {
+      const serialNumber = document.getElementById('serialLookup').value.trim();
+      const history = document.getElementById('serialHistory');
+      if (!serialNumber) return swal('Required', 'Enter a serial number', 'warning');
+      try {
+        const response = await fetch(`/api/rms/serials/lookup/${encodeURIComponent(serialNumber)}`);
+        const result = await response.json();
+        if (!result.status) return swal('Not found', result.message, 'error');
+        history.textContent = JSON.stringify(result.data, null, 2);
+        history.style.display = 'block';
+      } catch (error) {
+        swal('Error', error.message || 'Unable to load serial history', 'error');
+      }
+    });
+
+    document.getElementById('returnButton').addEventListener('click', async function () {
+      const serialNumbers = document.getElementById('returnSerials').value
+        .split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+      if (!serialNumbers.length) return swal('Required', 'Enter at least one serial number', 'warning');
+      try {
+        const response = await fetch('/api/rms/serials/return', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            serialNumbers,
+            note: document.getElementById('returnNote').value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.status) return swal('Return failed', result.message, 'error');
+        swal('Success', result.message, 'success');
+        document.getElementById('returnSerials').value = '';
+        document.getElementById('returnNote').value = '';
+      } catch (error) {
+        swal('Error', error.message || 'Unable to receive return', 'error');
+      }
+    });
+
+    const reconcileItem = document.getElementById('reconcileItem');
+    const purchaseLineSelect = document.getElementById('reconcilePurchaseLine');
+
+    async function loadReconciliationItems() {
+      try {
+        const response = await fetch('/api/rms/serials/reconciliation-options');
+        const result = await response.json();
+        if (!result.status) throw new Error(result.message || 'Unable to load stock reconciliation items');
+        result.data.forEach(item => {
+          const option = document.createElement('option');
+          option.value = item.itemId;
+          option.textContent = `${item.itemName} (${item.untaggedInStock} untagged of ${item.onHandQuantity} on hand)`;
+          reconcileItem.appendChild(option);
+        });
+      } catch (error) {
+        swal('Error', error.message || 'Unable to load stock reconciliation items', 'error');
+      }
+    }
+
+    reconcileItem.addEventListener('change', async function () {
+      purchaseLineSelect.innerHTML = '<option value="">Select original purchase</option>';
+      if (!this.value) return;
+      try {
+        const response = await fetch(`/api/rms/serials/purchase-lines/${encodeURIComponent(this.value)}`);
+        const result = await response.json();
+        if (!result.status) throw new Error(result.message || 'Unable to load purchase lines');
+        result.data.forEach(line => {
+          const option = document.createElement('option');
+          option.value = line.purchaseItemId;
+          option.textContent = `${line.purchaseNumber} - ${line.registeredSerialCount}/${line.quantity} serials registered`;
+          purchaseLineSelect.appendChild(option);
+        });
+      } catch (error) {
+        swal('Error', error.message || 'Unable to load purchase lines', 'error');
+      }
+    });
+
+    document.getElementById('reconcileButton').addEventListener('click', async function () {
+      const serialNumbers = document.getElementById('reconcileSerials').value
+        .split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+      if (!reconcileItem.value || !purchaseLineSelect.value || !serialNumbers.length) {
+        return swal('Required', 'Select an item and purchase line, then enter its physical serial numbers', 'warning');
+      }
+      try {
+        const response = await fetch('/api/rms/serials/reconcile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            itemId: Number(reconcileItem.value),
+            purchaseItemId: Number(purchaseLineSelect.value),
+            serialNumbers,
+            note: document.getElementById('reconcileNote').value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.status) return swal('Reconciliation failed', result.message, 'error');
+        swal('Success', result.message, 'success').then(() => window.location.reload());
+      } catch (error) {
+        swal('Error', error.message || 'Unable to reconcile serials', 'error');
+      }
+    });
+
+    loadReconciliationItems();

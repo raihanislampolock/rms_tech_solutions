@@ -5,6 +5,8 @@ import { RmsPurchaseItemModel } from "../models/rms.purchase.item.model";
 import { RmsStockMovementModel } from "../models/rms.stock-movement.model";
 import { RmsItemsModel } from "../models/rms.items.model";
 import { RmsItemStockModel } from "../models/rms.itemstock.model";
+import { RmsSerialNumberModel } from "../models/rms.serial-number.model";
+import { RmsSerialEventModel } from "../models/rms.serial-event.model";
 
 export class RmsPurchaseRepository implements IRmsPurchaseRepository {
 
@@ -32,43 +34,82 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
             });
 
             const savedPurchase = await qr.manager.save(purchase);
+            const submittedSerials = new Set<string>();
 
             // 👉 2. Process Items
             for (const item of data.items) {
+                const quantity = Number(item.quantity);
+                const itemId = Number(item.itemId);
+                if (!Number.isInteger(itemId) || itemId <= 0) {
+                    throw new Error("Valid item ID is required for every purchase line");
+                }
+                const catalogItem = await qr.manager.findOne(RmsItemsModel, {
+                    where: { id: itemId },
+                    lock: { mode: "pessimistic_write" }
+                });
+                if (!catalogItem) throw new Error(`Item ${itemId} was not found`);
 
                 // 👉 Save purchase item
                 const purchaseItem = qr.manager.create(RmsPurchaseItemModel, {
                     purchaseId: savedPurchase.id,
-                    itemId: item.itemId,
-                    quantity: item.quantity,
+                    itemId,
+                    quantity,
                     unitPrice: item.unitPrice,
                     totalPrice: item.totalPrice,
+                    warranty: item.warranty ?? catalogItem.warranty ?? null,
                     notes: item.description || '',
                     createdBy: data.createdBy
                 });
 
-                await qr.manager.save(purchaseItem);
+                const savedPurchaseItem = await qr.manager.save(purchaseItem);
+                for (const serialNumber of this.validateSerialNumbers(item)) {
+                    if (submittedSerials.has(serialNumber)) {
+                        throw new Error(`Duplicate serial number in purchase: ${serialNumber}`);
+                    }
+                    submittedSerials.add(serialNumber);
+                    const serial = await qr.manager.save(RmsSerialNumberModel, {
+                        serialNumber,
+                        itemId,
+                        status: "IN_STOCK",
+                        purchaseId: savedPurchase.id,
+                        purchaseItemId: savedPurchaseItem.id,
+                        supplierName: data.supplierName
+                    });
+                    await qr.manager.save(RmsSerialEventModel, {
+                        serialId: serial.id,
+                        itemId,
+                        eventType: "PURCHASE_RECEIVED",
+                        referenceType: "PURCHASE",
+                        referenceId: savedPurchase.id,
+                        note: `Received from ${data.supplierName || "supplier"}`,
+                        createdBy: data.createdBy
+                    });
+                }
 
                 // 👉 Update Item Price
-                await qr.manager.update(RmsItemsModel, item.itemId, {
+                await qr.manager.update(RmsItemsModel, itemId, {
                     itemPrice: item.unitPrice
                 });
 
                 // 👉 Update Stock
                 const stockRepo = qr.manager.getRepository(RmsItemStockModel);
-                let stock = await stockRepo.findOne({ where: { itemId: item.itemId } });
+                let stock = await stockRepo.findOne({
+                    where: { itemId },
+                    lock: { mode: "pessimistic_write" },
+                    loadEagerRelations: false
+                });
 
                 if (stock) {
-                    stock.onHandQuantity += item.quantity;
-                    stock.availableQuantity += item.quantity;
+                    stock.onHandQuantity = Number(stock.onHandQuantity || 0) + quantity;
+                    stock.availableQuantity = Number(stock.availableQuantity || 0) + quantity;
                     stock.lastPurchasePrice = item.unitPrice;
                     stock.lastPurchaseDate = new Date();
                 } else {
                     stock = stockRepo.create({
-                        itemId: item.itemId,
-                        onHandQuantity: item.quantity,
+                        itemId,
+                        onHandQuantity: quantity,
                         reservedQuantity: 0,
-                        availableQuantity: item.quantity,
+                        availableQuantity: quantity,
                         lastPurchasePrice: item.unitPrice,
                         lastPurchaseDate: new Date(),
                         createdBy: data.createdBy
@@ -79,8 +120,8 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
 
                 // 👉 Stock Movement
                 await qr.manager.save(RmsStockMovementModel, {
-                    itemId: item.itemId,
-                    quantity: item.quantity,
+                    itemId,
+                    quantity,
                     movementType: "PURCHASE",
                     referenceId: savedPurchase.id,
                     note: "Purchase Created"
@@ -134,6 +175,7 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
                 i."itemModel",
                 i."itemConfigurations",
                 i."manufactureOrigin",
+                COALESCE(pi.warranty, i.warranty) AS warranty,
                 pi.quantity,
                 pi."unitPrice",
                 pi.notes AS "itemNotes",
@@ -188,12 +230,14 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
                 p."createdAt",
                 p."updatedAt",
                 pi."itemId",
+                pi.id AS "purchaseItemId",
                 u.username,
                 i."itemName",
                 i."itemType",
                 i."itemModel",
                 i."itemConfigurations",
                 i."itemPrice",
+                COALESCE(pi.warranty, i.warranty) AS warranty,
                 pi.quantity,
                 pi."unitPrice",
                 pi."totalPrice",
@@ -211,6 +255,17 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
         const rows = await AppDataSource.query(query, [id]);
 
         if (!rows.length) return null;
+        const serialRows = await AppDataSource.query(
+            `SELECT "purchaseItemId", "serialNumber" FROM public.rms_serial_numbers WHERE "purchaseId" = $1 ORDER BY id`,
+            [id]
+        );
+        const serialsByPurchaseItem = new Map<number, string[]>();
+        for (const serial of serialRows) {
+            const purchaseItemId = Number(serial.purchaseItemId);
+            const serials = serialsByPurchaseItem.get(purchaseItemId) || [];
+            serials.push(serial.serialNumber);
+            serialsByPurchaseItem.set(purchaseItemId, serials);
+        }
 
         // ✅ GROUP DATA (same pattern you used)
         const purchase = {
@@ -227,13 +282,16 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
 
             items: rows.map((r: any) => ({
                 itemId: r.itemId,
+                purchaseItemId: r.purchaseItemId,
                 itemName: r.itemName,
                 itemType: r.itemType,
                 itemModel: r.itemModel,
                 itemConfigurations: r.itemConfigurations,
+                warranty: r.warranty || "",
                 itemPrice: Number(r.itemPrice),   // master price
                 unitPrice: Number(r.unitPrice),   // purchase price
                 quantity: Number(r.quantity),
+                serialNumbers: serialsByPurchaseItem.get(Number(r.purchaseItemId)) || [],
                 totalPrice: Number(r.totalPrice),
                 description: r.itemNotes || ''
             }))
@@ -255,6 +313,41 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
             const oldItems = await qr.manager.find(RmsPurchaseItemModel, {
                 where: { purchaseId: id }
             });
+            const existingSerials = await qr.manager.find(RmsSerialNumberModel, {
+                where: { purchaseId: id }
+            });
+            if (existingSerials.length) {
+                const existingPurchase = await qr.manager.findOne(RmsPurchaseModel, { where: { id } });
+                if (existingPurchase?.supplierName !== data.supplierName) {
+                    throw new Error("Supplier cannot be changed after serial numbers have been received");
+                }
+                if (!Array.isArray(data.items) || data.items.length !== oldItems.length) {
+                    throw new Error("Received purchase item lines cannot be changed; create a correcting purchase to preserve serial history");
+                }
+                for (const oldItem of oldItems) {
+                    const submitted = data.items.find((item: any) => Number(item.purchaseItemId) === oldItem.id);
+                    const oldSerialNumbers = existingSerials
+                        .filter(serial => serial.purchaseItemId === oldItem.id)
+                        .map(serial => serial.serialNumber).sort();
+                    const submittedSerialNumbers = (submitted?.serialNumbers || []).map((value: unknown) => String(value).trim()).sort();
+                    if (!submitted ||
+                        Number(submitted.itemId) !== oldItem.itemId ||
+                        Number(submitted.quantity) !== oldItem.quantity ||
+                        oldSerialNumbers.join("\n") !== submittedSerialNumbers.join("\n")) {
+                        throw new Error("Received purchase item lines cannot be changed; create a correcting purchase to preserve serial history");
+                    }
+                }
+                await qr.manager.update(RmsPurchaseModel, id, {
+                    supplierName: data.supplierName,
+                    supplierEmail: data.supplierEmail,
+                    purchaseStatus: data.purchaseStatus,
+                    notes: data.notes,
+                    files: data.files,
+                    updatedBy: data.updatedBy
+                });
+                await qr.commitTransaction();
+                return { status: true, message: "Purchase details updated successfully" };
+            }
 
             const stockRepo = qr.manager.getRepository(RmsItemStockModel);
 
@@ -295,39 +388,71 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
             });
 
             // 👉 5. Insert NEW items
+            const submittedSerials = new Set<string>();
             for (const item of data.items) {
+                const quantity = Number(item.quantity);
+                const itemId = Number(item.itemId);
+                const catalogItem = await qr.manager.findOne(RmsItemsModel, { where: { id: itemId } });
 
                 const newItem = qr.manager.create(RmsPurchaseItemModel, {
                     purchaseId: id,
-                    itemId: item.itemId,
-                    quantity: item.quantity,
+                    itemId,
+                    quantity,
                     unitPrice: item.unitPrice,
                     totalPrice: item.totalPrice,
+                    warranty: item.warranty ?? catalogItem?.warranty ?? null,
                     notes: item.description || '',
                     createdBy: data.updatedBy
                 });
 
-                await qr.manager.save(newItem);
+                const savedPurchaseItem = await qr.manager.save(newItem);
+                for (const serialNumber of this.validateSerialNumbers(item)) {
+                    if (submittedSerials.has(serialNumber)) {
+                        throw new Error(`Duplicate serial number in purchase: ${serialNumber}`);
+                    }
+                    submittedSerials.add(serialNumber);
+                    const serial = await qr.manager.save(RmsSerialNumberModel, {
+                        serialNumber,
+                        itemId,
+                        status: "IN_STOCK",
+                        purchaseId: id,
+                        purchaseItemId: savedPurchaseItem.id,
+                        supplierName: data.supplierName
+                    });
+                    await qr.manager.save(RmsSerialEventModel, {
+                        serialId: serial.id,
+                        itemId,
+                        eventType: "PURCHASE_RECEIVED",
+                        referenceType: "PURCHASE",
+                        referenceId: id,
+                        note: `Received from ${data.supplierName || "supplier"}`,
+                        createdBy: data.updatedBy
+                    });
+                }
 
                 // 👉 Update Item Price
-                await qr.manager.update(RmsItemsModel, item.itemId, {
+                await qr.manager.update(RmsItemsModel, itemId, {
                     itemPrice: item.unitPrice
                 });
 
                 // 👉 Update Stock AGAIN
-                let stock = await stockRepo.findOne({ where: { itemId: item.itemId } });
+                let stock = await stockRepo.findOne({
+                    where: { itemId },
+                    lock: { mode: "pessimistic_write" },
+                    loadEagerRelations: false
+                });
 
                 if (stock) {
-                    stock.onHandQuantity += item.quantity;
-                    stock.availableQuantity += item.quantity;
+                    stock.onHandQuantity = Number(stock.onHandQuantity || 0) + quantity;
+                    stock.availableQuantity = Number(stock.availableQuantity || 0) + quantity;
                     stock.lastPurchasePrice = item.unitPrice;
                     stock.lastPurchaseDate = new Date();
                 } else {
                     stock = stockRepo.create({
-                        itemId: item.itemId,
-                        onHandQuantity: item.quantity,
+                        itemId,
+                        onHandQuantity: quantity,
                         reservedQuantity: 0,
-                        availableQuantity: item.quantity,
+                        availableQuantity: quantity,
                         lastPurchasePrice: item.unitPrice,
                         lastPurchaseDate: new Date()
                     });
@@ -337,8 +462,8 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
 
                 // 👉 Movement again
                 await qr.manager.save(RmsStockMovementModel, {
-                    itemId: item.itemId,
-                    quantity: item.quantity,
+                    itemId,
+                    quantity,
                     movementType: "PURCHASE_UPDATE",
                     referenceId: id,
                     note: "After update"
@@ -374,7 +499,8 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
                 i."itemName",
                 i."itemModel",
                 i."itemType",
-                i."itemConfigurations"
+                i."itemConfigurations",
+                i.warranty
             FROM public.rms_items i
             ORDER BY i."itemName"
         `;
@@ -387,5 +513,22 @@ export class RmsPurchaseRepository implements IRmsPurchaseRepository {
             where: { id },
             relations: ["items"]
         });
+    }
+
+    private validateSerialNumbers(item: IRmsPurchaseItem): string[] {
+        const quantity = Number(item.quantity);
+        const serialNumbers = Array.isArray(item.serialNumbers)
+            ? item.serialNumbers.map(value => String(value).trim()).filter(Boolean)
+            : [];
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+            throw new Error(`Invalid purchase quantity for item ${item.itemId}`);
+        }
+        if (serialNumbers.length !== quantity) {
+            throw new Error(`Item ${item.itemId} requires exactly ${quantity} serial numbers`);
+        }
+        if (new Set(serialNumbers).size !== serialNumbers.length) {
+            throw new Error(`Duplicate serial numbers for item ${item.itemId}`);
+        }
+        return serialNumbers;
     }
 }

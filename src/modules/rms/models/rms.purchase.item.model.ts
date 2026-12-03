@@ -24,6 +24,9 @@ export class RmsPurchaseItemModel {
     totalPrice!: string;
 
     @Column({ type: "varchar", length: 255, nullable: true })
+    warranty!: string | null;
+
+    @Column({ type: "varchar", length: 255, nullable: true })
     notes!: string;
 
     @Column({ type: "varchar", length: 50, nullable: true })

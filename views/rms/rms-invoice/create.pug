@@ -32,6 +32,7 @@
                     input.form-control#invoiceNumber(type='text', name='invoiceNumber', readonly)
 
                     input(type='hidden', id='quotationId', name='quotationId')
+                    input(type='hidden', id='challanId', name='challanId')
 
                 .col-md-4
                   .form-group
@@ -78,8 +79,9 @@
                             value=item.id,
                             data-name=item.itemName,
                             data-stock=item.availableStock,
-                            data-price=item.itemPrice
-                          ) #{item.itemName} - #{item.itemModel} - #{item.itemType}
+                            data-price=item.itemPrice,
+                            data-warranty=item.warranty
+                          ) #{item.itemName} - #{item.itemModel} - Available: #{item.availableStock}
 
                 .col-md-2
                   .form-group
@@ -125,6 +127,7 @@
                   thead.thead-light
                     tr
                       th Item
+                      th Warranty
                       th.text-center Stock
                       th.text-center Qty
                       th.text-right Unit Price
@@ -136,7 +139,7 @@
 
                   tbody
                     tr
-                      td.text-center(colspan='9') No item added yet.
+                      td.text-center(colspan='10') No item added yet.
 
           // =========================================================
           // SUMMARY

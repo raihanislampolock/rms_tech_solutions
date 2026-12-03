@@ -40,6 +40,7 @@ export class RmsItemsController extends Controller {
                 itemPrice,
                 itemConfigurations,
                 itemModel,
+                warranty,
             } = req.body;
 
             if (!itemName) {
@@ -69,6 +70,7 @@ export class RmsItemsController extends Controller {
                 itemPrice,
                 itemConfigurations,
                 itemModel,
+                warranty,
                 files: filePath, // ✅ now correct
                 createdBy,
             });
@@ -180,6 +182,7 @@ export class RmsItemsController extends Controller {
                 itemPrice,
                 itemConfigurations,
                 itemModel,
+                warranty,
             } = req.body;
 
             // 🔥 Get uploaded file
@@ -212,6 +215,7 @@ export class RmsItemsController extends Controller {
                 itemPrice: itemPrice ?? existing.itemPrice,
                 itemConfigurations: itemConfigurations ?? existing.itemConfigurations,
                 itemModel: itemModel ?? existing.itemModel,
+                warranty: warranty ?? existing.warranty,
                 files: filePath,
                 updatedBy,
             });
@@ -258,6 +262,7 @@ export class RmsItemsController extends Controller {
                 { header: "Item Price", key: "itemPrice", width: 15 },
                 { header: "Item Configurations", key: "itemConfigurations", width: 100 },
                 { header: "Item Model", key: "itemModel", width: 20 },
+                { header: "Warranty", key: "warranty", width: 30 },
                 { header: "Created By", key: "createdBy", width: 15 },
                 { header: "Updated By", key: "updatedBy", width: 15 },
                 { header: "Created At", key: "created_at", width: 22 },
@@ -273,6 +278,7 @@ export class RmsItemsController extends Controller {
                     itemPrice: row.itemPrice ?? "",
                     itemConfigurations: row.itemConfigurations ?? "",
                     itemModel: row.itemModel ?? "",
+                    warranty: row.warranty ?? "",
                     createdBy: row.createdBy ?? "",
                     updatedBy: row.updatedBy ?? "",
                     created_at: row.created_at || "",

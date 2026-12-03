@@ -8,6 +8,7 @@ export interface IRmsItems {
     itemPrice: string;
     itemConfigurations?: string;
     itemModel?: string;
+    warranty?: string;
     files?: string;
     createdBy?: string;
     updatedBy?: string;

@@ -461,6 +461,7 @@ block script
                 itemType: row.itemType,
                 itemModel: row.itemModel,
                 itemConfigurations: row.itemConfigurations,
+                warranty: row.warranty,
                 itemPrice: row.itemPrice,
                 unitPrice: row.unitPrice,
                 quantity: row.quantity,
@@ -558,6 +559,7 @@ block script
                         <th>Type</th>
                         <th>Model</th>
                         <th>Spec</th>
+                        <th>Warranty</th>
                         <th>Qty</th>
                         <th>Unit Price</th>
                         <th>Total Price</th>
@@ -571,17 +573,17 @@ block script
                           <td><code style="color: #ed4014;">${i.itemType ?? '-'}</code></td>
                           <td>${i.itemModel ?? '-'}</td>
                           <td style="font-weight: 700;">${i.itemConfigurations ?? '0'}</td>
+                          <td>${i.warranty ?? '-'}</td>
                           <td style="font-weight: 700;">${format(i.quantity)}</td>
                           <td style="font-weight: 700; color: #065f46;">${format(i.unitPrice)}</td>
                           <td style="color: #991b1b;">${format(i.totalPrice)}</td>
                         </tr>
                       `).join('')}
                       <tr style="background:#f1f5f9;">
-                        <td colspan="5" style="text-align:right; font-weight: 700; color: #2d3748;">GRAND TOTAL:</td>
+                        <td colspan="6" style="text-align:right; font-weight: 700; color: #2d3748;">GRAND TOTAL:</td>
                         <td style="font-weight: 700; color: #2d3748;">${totalQty} Units</td>
                         <td style="font-weight: 700; color: #065f46;">${totalUnite} BDT</td>
                         <td style="font-weight: 700; color: #991b1b;">${totalBuy} BDT</td>
-                        <td colspan="4"></td>
                       </tr>
                     </tbody>
                   </table>
@@ -797,6 +799,7 @@ block script
         const unitPrice = document.getElementById('unitPrice');
         const quantity = document.getElementById('quantity');
         const itemDescription = document.getElementById('itemDescription');
+        const serialNumbersInput = document.getElementById('serialNumbers');
 
         const purchaseNumber = document.getElementById('purchaseNumber');
         const supplierName = document.getElementById('supplierName');
@@ -830,6 +833,7 @@ block script
             supplierEmail.value = '';
             purchaseStatus.value = 'Pending';
             notes.value = '';
+            serialNumbersInput.value = '';
             existingFilePath = '';
             if (existingPurchaseFile) {
                 existingPurchaseFile.innerHTML = '<small>No file uploaded</small>';
@@ -897,6 +901,12 @@ block script
                 return;
             }
 
+            const serialNumbers = serialNumbersInput.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+            if (serialNumbers.length !== Number(quantity.value) || new Set(serialNumbers).size !== serialNumbers.length) {
+                swal("Warning", "Enter one unique physical serial number for each unit", "warning");
+                return;
+            }
+
             if (cart.find(x => x.itemId == itemId)) {
                 swal("Warning", "Item already added", "warning");
                 return;
@@ -905,8 +915,10 @@ block script
             cart.push({
                 itemId,
                 itemName: opt.dataset.name || opt.text,
+                warranty: opt.dataset.warranty || '',
                 description: description || '',
                 quantity: Number(quantity.value),
+                serialNumbers,
                 unitPrice: Number(unitPrice.value) || 0
             });
 
@@ -916,6 +928,7 @@ block script
             unitPrice.value = '';
             quantity.value = '';
             itemDescription.value = '';
+            serialNumbersInput.value = '';
         });
 
         // ========================
@@ -939,7 +952,7 @@ block script
             if (!cart.length) {
                 tbody.innerHTML = `
                     <tr class="no-data-row">
-                        <td class="text-center" colspan="6" style="padding: 2.5rem; color: #a0aec0; font-size: 0.95rem;">
+                        <td class="text-center" colspan="8" style="padding: 2.5rem; color: #a0aec0; font-size: 0.95rem;">
                             <i class="fa fa-folder-open mr-2" style="font-size: 1.2rem; vertical-align: middle; color: #cbd5e0;"></i>
                             No entries added to payload registry yet.
                         </td>
@@ -957,7 +970,9 @@ block script
                     <tr>
                         <td style="padding: 0.85rem 1.25rem; font-size: 0.95rem; color: #2d3748;">${item.itemName}</td>
                         <td style="padding: 0.85rem 1.25rem; font-size: 0.95rem; color: #4a5568;">${item.description || ''}</td>
+                        <td style="padding: 0.85rem 1.25rem; font-size: 0.95rem; color: #4a5568;">${item.warranty || '-'}</td>
                         <td style="padding: 0.85rem 1.25rem; font-size: 0.95rem; text-align: center; color: #2d3748;">${item.quantity}</td>
+                        <td style="padding: 0.85rem 1.25rem; font-size: 0.9rem; color: #4a5568;"><textarea class="form-control serialNumbersLine" data-index="${i}" rows="2">${escapeHtml((item.serialNumbers || []).join('\n'))}</textarea></td>
                         <td style="padding: 0.85rem 1.25rem; font-size: 0.95rem; text-align: right; color: #2d3748;">${item.unitPrice.toFixed(2)}</td>
                         <td style="padding: 0.85rem 1.25rem; font-size: 0.95rem; text-align: right; font-weight: 600; color: #2d3748;">${total.toFixed(2)}</td>
                         <td style="padding: 0.85rem 1.25rem; text-align: center;">
@@ -972,6 +987,24 @@ block script
             // Recalculates total values perfectly when matching item arrays are altered
             updateGrandTotal(); 
         }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
+        document.addEventListener('input', function (event) {
+            if (!event.target.classList.contains('serialNumbersLine')) return;
+            const item = cart[Number(event.target.dataset.index)];
+            if (item) {
+                item.serialNumbers = event.target.value.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+            }
+        });
 
         // ========================
         // LOAD PURCHASE (EDIT)
@@ -1003,9 +1036,12 @@ block script
 
                 cart = (p.items || []).map(i => ({
                     itemId: i.itemId,
+                    purchaseItemId: i.purchaseItemId,
                     itemName: i.itemName,
                     description: i.description || '',
+                    warranty: i.warranty || '',
                     quantity: Number(i.quantity) || 0,
+                    serialNumbers: i.serialNumbers || [],
                     unitPrice: Number(i.unitPrice) || 0
                 }));
 

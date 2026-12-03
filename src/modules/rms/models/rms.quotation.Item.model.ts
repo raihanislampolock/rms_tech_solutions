@@ -18,6 +18,9 @@ export class RmsQuotationItemModel {
     @Column({ type: "varchar", length: 255, nullable: true })
     quarterly!: string | null;
 
+    @Column({ type: "varchar", length: 255, nullable: true })
+    warranty!: string | null;
+
     @Column({ type: "varchar", length: 50, nullable: true })
     createdBy!: string | null;
 

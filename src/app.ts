@@ -57,6 +57,7 @@ import { RmsChallanService } from "./modules/rms/services/rms.challan.service";
 import { RmsInvoiceController } from "./modules/rms/controllers/rms.invoice.controller";
 import { RmsInvoiceRepository } from "./modules/rms/repositories/rms.invoice.repository";
 import { RmsInvoiceService } from "./modules/rms/services/rms.invoice.service";
+import { RmsSerialController } from "./modules/rms/controllers/rms.serial.controller";
 import { RmsTermsAndConditionsController } from "./modules/rms/controllers/rms.terms.and.conditions.controller";
 import { RmsTermsAndConditionsRepository } from "./modules/rms/repositories/rms.terms.and.conditions.repository";
 import { RmsTermsAndConditionsService } from "./modules/rms/services/rms.terms.and.conditions.service";
@@ -153,6 +154,7 @@ app.setMenu("main", {
         { name: "RMS Items", path: "/erp/rms/rms-items", for: [Role.Admin] },
         { name: "Website Products", path: "/erp/rms/website-products", for: [Role.Admin] },
         { name: "RMS Stock", path: "/erp/rms/rms-stock", for: [Role.Admin] },
+        { name: "Serial Tracking / Returns", path: "/erp/rms/serials", for: [Role.Admin] },
         { name: "RMS Purchases", path: "/erp/rms/rms-purchase", for: [Role.Admin] },
         { name: "RMS Quotations", path: "/erp/rms/rms-quotation", for: [Role.Admin] },
         { name: "RMS Deliveries", path: "/erp/rms/rms-delivery", for: [Role.Admin] },
@@ -221,6 +223,7 @@ app.registerController(new RmsItemsController());
 app.registerController(new RmsQuotationController());
 app.registerController(new RmsChallanController());
 app.registerController(new RmsInvoiceController());
+app.registerController(new RmsSerialController());
 app.registerController(new RmsPurchaseController());
 app.registerController(new RmsItemStockController());
 app.registerController(new RmsTermsAndConditionsController());

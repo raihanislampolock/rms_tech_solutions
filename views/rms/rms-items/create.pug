@@ -115,6 +115,10 @@
               .modern-form-group
                 label.floating-lbl(for='itemPrice') Item Price (BDT)
                 input.form-control(type='number', id='itemPrice', name='itemPrice', placeholder='0.00', step='any')
+
+              .modern-form-group
+                label.floating-lbl(for='warranty') Standard Warranty
+                input.form-control(type='text', id='warranty', name='warranty', maxlength='255', placeholder='e.g., 12 months manufacturer warranty')  
                 
             .col-md-4
               .modern-form-group
@@ -133,6 +137,7 @@
               .modern-form-group
                 label.floating-lbl(for='itemConfigurations') Item Configurations
                 textarea.form-control#itemConfigurations(name='itemConfigurations', placeholder='Provide comprehensive configurations or performance logs...')
+
 
           h5.mt-3.mb-4.section-divider-title
             i.fa.fa-paperclip.mr-2

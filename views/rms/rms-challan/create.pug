@@ -71,9 +71,9 @@
                     onfocus="this.style.borderColor='#580db4'; this.style.boxShadow='0 0 0 3px rgba(88, 13, 180, 0.1)'",
                     onblur="this.style.borderColor='#cbd5e0'; this.style.boxShadow='none'"
                   )
-                    option(value='Pending') ⏳ Pending Route
-                    option(value='Delivered') ✅ Fully Delivered
-                    option(value='Cancelled') ❌ Void / Cancelled
+                    option(value='pending') ⏳ Pending Route
+                    option(value='delivered') ✅ Fully Delivered
+                    option(value='cancelled') ❌ Void / Cancelled
 
               .col-md-8
                 .form-group.mb-3
@@ -115,8 +115,9 @@
                           data-price=item.itemPrice,
                           data-model=item.itemModel,
                           data-type=item.itemType,
-                          data-config=item.itemConfigurations
-                        ) #{item.itemName}
+                          data-config=item.itemConfigurations,
+                          data-warranty=item.warranty
+                        ) #{item.itemName} - #{item.itemModel} - Available: #{item.availableStock}
 
               .col-md-3
                 .form-group.mb-3
@@ -154,6 +155,11 @@
                 )
                   i.fa.fa-plus(style='font-size: 1.1rem;')
                   | Add Items
+            .row.mt-3
+              .col-md-12
+                label(style='font-weight: 500; color: #4a5568; font-size: 0.9rem;') Physical Serial Numbers
+                textarea.form-control#serialNumbers(rows='2', placeholder='Scan or paste one available serial per line; count must match dispatch quantity')
+                small.form-text.text-muted#availableSerialsHelp Available serial numbers load when you select an item.
 
           // ===== CARD 3: MANIFEST LINE MANAGE TABLE (CENTERED ALIGNMENT) =====
           .challan-card(style='background: #ffffff; border-radius: 12px; border: 1px solid #edf2f7; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); overflow: hidden;')
@@ -165,13 +171,15 @@
                 thead
                   tr
                     th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center;') Detailed Asset Name
+                    th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center;') Warranty
                     th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center; width: 120px;') Stock Ref
                     th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center; width: 150px;') Dispatch Qty
+                    th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center;') Serial Numbers
                     th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center;') Package/Item Specification Notes
                     th(style='position: sticky; top: 0; background-color: #580db4; color: white; font-weight: 500; padding: 1rem 1.25rem; border: none; z-index: 10; font-size: 0.9rem; text-align: center; width: 100px;') Action
                 tbody
                   tr.empty-placeholder-row
-                    td.text-center(colspan='5', style='padding: 3.5rem 1.5rem; color: #a0aec0; vertical-align: middle; background-color: #fff;')
+                    td.text-center(colspan='7', style='padding: 3.5rem 1.5rem; color: #a0aec0; vertical-align: middle; background-color: #fff;')
                       div.mb-2(style='font-size: 2rem; color: #cbd5e0;') 📦
                       span(style='font-size: 0.95rem; font-weight: 400;') Delivery list empty. Assign line items from the panel counter above.
 

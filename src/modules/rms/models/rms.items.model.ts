@@ -24,6 +24,9 @@ export class RmsItemsModel {
     @Column({ type: "varchar", length: 255, nullable: true })
     itemModel!: string;
 
+    @Column({ type: "varchar", length: 255, nullable: true })
+    warranty!: string | null;
+
     @Column({ type: "varchar", length: 500, nullable: true })
     files!: string;
 

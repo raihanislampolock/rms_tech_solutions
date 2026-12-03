@@ -468,6 +468,7 @@ block script
                 itemType: row.itemType,
                 itemModel: row.itemModel,
                 itemConfigurations: row.itemConfigurations,
+                warranty: row.warranty,
                 itemPrice: row.itemPrice,
                 rmsPrice: row.rmsPrice,
                 quarterly: row.quarterly,
@@ -545,6 +546,7 @@ block script
                         <th>Type</th>
                         <th>Model</th>
                         <th>Specification</th>
+                        <th>Warranty</th>
                         <th>Qty</th>
                         <th>Item Price</th>
                         <th>RMS Price</th>
@@ -559,6 +561,7 @@ block script
                           <td>${i.itemType ?? '-'}</td>
                           <td>${i.itemModel ?? '-'}</td>
                           <td>${i.itemConfigurations ?? '-'}</td>
+                          <td>${i.warranty ?? '-'}</td>
                           <td>${i.quarterly ?? '-'}</td>
                           <td>${i.itemPrice ?? '-'}</td>
                           <td>${i.rmsPrice ?? '-'}</td>
@@ -568,7 +571,7 @@ block script
                       `).join('')}
                       <!-- ✅ TOTAL ROW -->
                       <tr style="background:#f1f5f9;">
-                        <td colspan="4" style="text-align:right; font-weight: 700; color: #2d3748;">GRAND TOTAL:</td>
+                        <td colspan="5" style="text-align:right; font-weight: 700; color: #2d3748;">GRAND TOTAL:</td>
                         <td style="font-weight: 700;">${format(totalQty)}</td>
                         <td style="font-weight: 700;">${format(itemPrice)}</td>
                         <td style="font-weight: 700;">${format(sellPrice)}</td>
@@ -952,6 +955,7 @@ block script
         const itemModel = document.getElementById('itemModel');
         const itemType = document.getElementById('itemType');
         const itemConfigurations = document.getElementById('itemConfigurations');
+        const lineWarranty = document.getElementById('lineWarranty');
         const rmsPrice = document.getElementById('rmsPrice');
         const quarterly = document.getElementById('quarterly');
         const refInput = document.getElementById('refNumber');
@@ -1012,7 +1016,7 @@ block script
             itemModel.value = selectedOption.dataset.model || '';
             itemType.value = selectedOption.dataset.type || '';
             itemConfigurations.value = selectedOption.dataset.config || '';
-            quarterly.value = selectedOption.dataset.quarterly || '';
+            lineWarranty.value = selectedOption.dataset.warranty || '';
         });
 
         function clearItemFields() {
@@ -1020,6 +1024,7 @@ block script
             itemModel.value = '';
             itemType.value = '';
             itemConfigurations.value = '';
+            lineWarranty.value = '';
             quarterly.value = '';
         }
 
@@ -1047,6 +1052,7 @@ block script
                 itemModel: selectedOption.dataset.model || '',
                 itemType: selectedOption.dataset.type || '',
                 itemConfigurations: selectedOption.dataset.config || '',
+                warranty: lineWarranty.value.trim(),
                 itemPrice: parseFloat(selectedOption.dataset.price) || 0,
                 rmsPrice: parseFloat(rmsPrice.value) || 0,
                 quarterly: parseFloat(quarterly.value || 1) || 1
@@ -1093,7 +1099,7 @@ block script
             if (!cart.length) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center">No item added yet.</td>
+                        <td colspan="11" class="text-center">No item added yet.</td>
                     </tr>
                 `;
                 return;
@@ -1108,6 +1114,7 @@ block script
                         <td>${item.itemType}</td>
                         <td>${item.itemModel}</td>
                         <td>${item.itemConfigurations}</td>
+                        <td>${item.warranty || '-'}</td>
                         <td>${item.quarterly}</td>
                         <td class="text-right">${item.itemPrice.toFixed(2)}</td>
                         <td>
@@ -1161,6 +1168,7 @@ block script
                     itemType: i.itemType || '',
                     itemModel: i.itemModel || '',
                     itemConfigurations: i.itemConfigurations || '',
+                    warranty: i.warranty || '',
                     itemPrice: Number(i.itemPrice) || 0,
                     rmsPrice: Number(i.rmsPrice) || 0,
                     quarterly: Number(i.quarterly) || 1

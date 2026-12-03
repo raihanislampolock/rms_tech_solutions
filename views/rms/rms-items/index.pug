@@ -267,6 +267,7 @@ block content
                   th Item Name
                   th Manufacture Origin
                   th Item Model
+                  th Warranty
                   th Item Price
                   th Configuration Specifications
                   th Created By
@@ -275,7 +276,7 @@ block content
                   th Updated Date
               tbody#itemsTableBody
                 tr
-                  td.text-center(colspan='12' style="padding: 3rem;") 
+                  td.text-center(colspan='13' style="padding: 3rem;")
                     span(style="color: #a0aec0; font-size: 1.1rem;") No data captured. Apply parameters or lookups above.
 
           //- Footer Area
@@ -320,7 +321,7 @@ block script
       let limit = limitSelect.value;
 
       async function fetchItems(page = 1, search = '', limit = 10) {
-        tableBody.innerHTML = `<tr><td colspan="12" class="text-center" style="padding: 3rem;"><i class="fa fa-spinner fa-spin" style="font-size: 32px; color: #580db4;"></i></td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="13" class="text-center" style="padding: 3rem;"><i class="fa fa-spinner fa-spin" style="font-size: 32px; color: #580db4;"></i></td></tr>`;
         try {
           const response = await fetch(`/api/rms/rms-items/all?page=${page}&search=${search}&limit=${limit}`);
           const data = await response.json();
@@ -348,6 +349,7 @@ block script
                 <td style="color: #580db4; font-weight: 600;">${item.itemName ?? '-'}</td>
                 <td>${item.manufactureOrigin ?? '-'}</td>
                 <td><code style="color: #ed4014;">${item.itemModel ?? '-'}</code></td>
+                <td>${item.warranty ?? '-'}</td>
                 <td style="font-weight: 700; color: #065f46;">${item.itemPrice ? format(item.itemPrice) + ' BDT' : '-'}</td>
                 <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.itemConfigurations ?? '-'}</td>
                 <td>${item.createdBy ?? 'System'}</td>
@@ -365,7 +367,7 @@ block script
             document.querySelector('#title-filter').textContent = `Showing ${startRecord} to ${endRecord} of ${totalRecords} records assigned`;
 
           } else {
-            tableBody.innerHTML = `<tr><td colspan="12" class="text-center" style="padding: 3rem; color: #a0aec0;">No data records extracted matching this criteria query scope.</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="13" class="text-center" style="padding: 3rem; color: #a0aec0;">No data records extracted matching this criteria query scope.</td></tr>`;
             document.querySelector('#title-filter').textContent = 'No entries matching filters';
             return;
           }
@@ -374,7 +376,7 @@ block script
 
         } catch (error) {
           console.error('Core Exception in item parsing framework:', error);
-          tableBody.innerHTML = `<tr><td colspan="12" class="text-center" style="padding: 3rem; color: #e53e3e;"><i class="fa fa-exclamation-triangle"></i> Execution Error pipeline mapping failed.</td></tr>`;
+          tableBody.innerHTML = `<tr><td colspan="13" class="text-center" style="padding: 3rem; color: #e53e3e;"><i class="fa fa-exclamation-triangle"></i> Execution Error pipeline mapping failed.</td></tr>`;
           document.querySelector('#title-filter').textContent = 'Error loading entries';
         }
       }
@@ -494,6 +496,7 @@ block script
       formData.append('itemModel', $('#itemModel').val());
       formData.append('itemPrice', $('#itemPrice').val());
       formData.append('itemConfigurations', $('#itemConfigurations').val());
+      formData.append('warranty', $('#warranty').val());
 
       const fileInput = $('#file')[0]?.files[0];
       if (fileInput) {
@@ -586,6 +589,7 @@ block script
             $('#itemPrice').val(items.itemPrice);
             $('#itemConfigurations').val(items.itemConfigurations);
             $('#itemModel').val(items.itemModel);
+            $('#warranty').val(items.warranty || '');
             if (items.files) {
               $('#filePreview').html(`
                 <div style="margin-bottom:10px;">
@@ -609,4 +613,3 @@ block script
         }
       });
     }
-

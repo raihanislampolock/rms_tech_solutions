@@ -118,7 +118,11 @@ export class RmsChallanController extends Controller {
 
             const refNumber = req.params.refNumber;
 
-            const data = await this.rmsChallanService.createFromQuotation(refNumber);
+            const data = await this.rmsChallanService.createFromQuotation(
+                refNumber,
+                req.user?.userId ? Number(req.user.userId) : undefined,
+                req.body?.items
+            );
 
             return resp.status(200).json({
                 status: true,
