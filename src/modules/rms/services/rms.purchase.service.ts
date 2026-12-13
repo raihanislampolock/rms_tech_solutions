@@ -146,7 +146,7 @@ export class RmsPurchaseService {
             // Load header and footer images
             const headerImageBytes = fs.readFileSync('src/public/dist/img/header.png');
             const footerImageBytes = fs.readFileSync('src/public/dist/img/footer.png');
-            const signatureBytes = fs.readFileSync('src/public/dist/img/rms-sig.png');
+            const signatureBytes = fs.readFileSync('src/public/dist/img/sillrms.png');
 
             const headerImage = await pdfDoc.embedPng(headerImageBytes);
             const footerImage = await pdfDoc.embedPng(footerImageBytes);

@@ -36,6 +36,7 @@ export class WebsiteProductRepository implements IWebsiteProductRepository {
                     i."itemModel",
                     i."itemType",
                     i."itemPrice",
+                    i.warranty,
                     i.files,
                     COALESCE(s."availableQuantity", 0) AS "availableQuantity",
                     COALESCE(w.featured, false) AS featured,
@@ -250,6 +251,7 @@ export class WebsiteProductRepository implements IWebsiteProductRepository {
                     i."itemConfigurations",
                     i."manufactureOrigin",
                     i."itemType",
+                    i.warranty,
                     i.files,
 
                     COALESCE(
@@ -466,6 +468,7 @@ export class WebsiteProductRepository implements IWebsiteProductRepository {
                     i."itemConfigurations",
                     i."manufactureOrigin",
                     i."itemType",
+                    i.warranty,
                     i.files,
 
                     COALESCE(

@@ -24,9 +24,10 @@ export class DashboardController extends Controller {
 
     public index = async (req: HttpRequest, res: HttpResponse, next: NextFunc) => {
         try {
-            res.bag.pageTitle = "Rms Tech Solutions | Dashboard";
+            res.bag.pageTitle = "RMS Tech Solutions | Command Center";
 
-            const totalUsers = await this.dashboardService.getTotalUserCount();
+            const erpOverview = await this.dashboardService.getErpOverview();
+            const totalUsers = erpOverview.totalUsers;
 
             const confirmedData: number[] = Array(12).fill(0);
             const pendingData: number[] = Array(12).fill(0);
@@ -41,6 +42,7 @@ export class DashboardController extends Controller {
             };
 
             res.bag.stats = stats;
+            res.bag.erpOverview = erpOverview;
             res.bag.confirmedData = confirmedData;
             res.bag.pendingData = pendingData;
             res.bag.imagingtotal = imagingtotal;

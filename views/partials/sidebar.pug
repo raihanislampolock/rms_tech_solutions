@@ -1,458 +1,261 @@
+- var sideUser = (user && user.username) ? String(user.username) : 'Admin'
+- var sideInitials = sideUser.trim().slice(0, 2).toUpperCase()
+- var sideRole = (user && (user.roleName || user.role)) ? String(user.roleName || user.role) : 'Staff'
+- var userRole = (user && user.roleName ? String(user.roleName) : '').toLowerCase().trim()
+
 aside.main-sidebar
-  style.
-    @media (min-width: 768px) {
-      body.sidebar-mini.sidebar-collapse .main-sidebar {
-        -webkit-transform: translate(0, 0) !important;
-        -ms-transform: translate(0, 0) !important;
-        transform: translate(0, 0) !important;
-        width: 60px !important;
-      }
-      body.sidebar-mini.sidebar-collapse .content-wrapper,
-      body.sidebar-mini.sidebar-collapse .main-footer,
-      body.sidebar-mini.sidebar-collapse .main-header .navbar {
-        margin-left: 60px !important;
-      }
-      body.sidebar-mini.sidebar-collapse .main-sidebar .user-panel .info,
-      body.sidebar-mini.sidebar-collapse .main-sidebar .sidebar-form,
-      body.sidebar-mini.sidebar-collapse .main-sidebar .sidebar-menu > li > a > span,
-      body.sidebar-mini.sidebar-collapse .main-sidebar .sidebar-menu > li > .treeview-menu {
-        display: none !important;
-        justify-content: center !important;
-      }
-      body.sidebar-mini.sidebar-collapse .sidebar-menu > li > a img {
-        margin-right: 0 !important;
-        margin-left: 0 !important;
-        display: block !important;
-      }
-      body.sidebar-mini.sidebar-collapse .sidebar-menu > li > a {
-        padding: 12px 0 !important;
-        justify-content: center !important;
-        display: flex !important;
-        text-align: center;
-      }
-      body.sidebar-mini.sidebar-collapse .main-header .logo {
-        width: 60px !important;
-        padding: 0 !important;
-      }
-      body.sidebar-mini.sidebar-collapse .main-header .logo .logo-lg {
-        display: none !important;
-      }
-      body.sidebar-mini.sidebar-collapse .main-header .logo .logo-mini {
-        display: block !important;
-        margin: 0 !important;
-      }
-
-      .main-sidebar {
-        background-color: #111827 !important; /* Deep modern charcoal dark */
-        border-right: 1px solid #1f2937;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-    }
-
-    /* === User Profile Panel === */
-    .user-panel {
-      display: flex;
-      align-items: center;
-      gap: 0.00rem;
-      padding: 0.75rem !important;
-      background: rgba(255, 255, 255, 0.03);
-      border-radius: 12px;
-      margin-bottom: 1.25rem;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      transition: all 0.3s ease;
-    }
-
-    .user-panel .image {
-      padding: 0 !important;
-      margin: 0 !important;
-      display: flex;
-      align-items: center;
-    }
-
-    .user-panel .image img {
-      border: 2px solid #580db4;
-      box-shadow: 0 0 10px rgba(88, 13, 180, 0.2);
-      display: block;
-    }
-
-    .user-panel .info {
-      display: block;
-      padding: 0 !important;
-    }
-
-    .user-panel .info p {
-      font-weight: 600 !important;
-      color: #f9fafb !important;
-      margin-bottom: 2px !important;
-      font-size: 0.9rem;
-    }
-
-    .user-panel .info small {
-      color: #9ca3af !important;
-      display: block;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 4px;
-    }
-
-    .user-panel .info a {
-      font-size: 0.75rem;
-      color: #10b981 !important; /* Premium emerald online text */
-      text-decoration: none;
-    }
-
-    /* === Collapsed State Overrides (Media Query Secured) === */
-    @media (min-width: 768px) {
-      /* When body has .sidebar-collapse, target the user panel directly */
-      body.sidebar-mini.sidebar-collapse .main-sidebar .user-panel {
-        justify-content: center !important;
-        padding: 0.75rem 0 !important;
-        gap: 0 !important;
-      }
-
-      /* Completely clear out text layout rendering safely to keep alignment centered */
-      body.sidebar-mini.sidebar-collapse .main-sidebar .user-panel .info {
-        display: none !important;
-      }
-
-      /* Snaps the image wrapper node dead-center within the 60px sidebar zone */
-      body.sidebar-mini.sidebar-collapse .main-sidebar .user-panel .image {
-        margin: 0 auto !important;
-        justify-content: center !important;
-      }
-    }
-
-    /* === Modern Sidebar Search === */
-    .sidebar-form {
-      border: none !important;
-      margin: 0 0 1.5rem 0 !important;
-      background: #1f2937 !important;
-      border-radius: 8px !important;
-      overflow: hidden;
-      padding: 2px 6px !important;
-      transition: all 0.2s;
-      border: 1px solid transparent !important;
-    }
-    
-    .sidebar-form:focus-within {
-      border-color: #580db4 !important;
-      box-shadow: 0 0 0 3px rgba(88, 13, 180, 0.15);
-      background: #111827 !important;
-    }
-
-    .sidebar-form .form-control {
-      background: transparent !important;
-      color: #f3f4f6 !important;
-      border: none !important;
-      font-size: 0.85rem;
-      height: 35px;
-    }
-    
-    .sidebar-form .form-control::placeholder {
-      color: #6b7280;
-    }
-
-    .sidebar-form .btn {
-      background: transparent !important;
-      color: #9ca3af !important;
-      border: none !important;
-      height: 35px;
-    }
-
-    /* === Navigation Menu Layout === */
-    .sidebar-menu {
-      padding: 0 !important;
-      margin: 0 !important;
-      list-style: none;
-    }
-
-    .sidebar-menu > li {
-      margin-bottom: 0.25rem;
-    }
-
-    .sidebar-menu > li > a {
-      font-size: 13px !important; 
-      font-weight: 500;
-      color: #9ca3af !important;
-      padding: 0.75rem 1rem !important;
-      border-radius: 8px;
-      display: flex !important;
-      align-items: center;
-      text-decoration: none;
-      transition: all 0.2s ease;
-      white-space: normal !important;
-      word-wrap: break-word !important;
-    }
-
-    .sidebar-menu > li > a:hover {
-      background: rgba(88, 13, 180, 0.08) !important;
-      color: #ffffff !important;
-    }
-
-    .sidebar-home-item > a {
-      transition: transform 0.2s ease, background-color 0.2s ease,
-        box-shadow 0.2s ease, color 0.2s ease;
-    }
-
-    .sidebar-home-item > a:hover,
-    .sidebar-home-item > a:focus-visible {
-      background: rgba(88, 13, 180, 0.18) !important;
-      box-shadow: 0 0 12px rgba(88, 13, 180, 0.45),
-        inset 0 0 0 1px rgba(167, 139, 250, 0.35);
-      transform: translateX(2px);
-    }
-
-    .sidebar-home-item > a:active {
-      transform: translateX(2px) scale(0.98);
-      box-shadow: 0 0 16px rgba(88, 13, 180, 0.6);
-    }
-    
-    .sidebar-menu > li > a img {
-      transition: transform 0.2s ease, filter 0.2s ease;
-    }
-
-    .sidebar-menu > li > a:hover img,
-    .sidebar-menu li.treeview.menu-open > a img {
-      transform: scale(1.05);
-      filter: drop-shadow(0 0 4px rgba(88, 13, 180, 0.6));
-    }
-
-    /* Active States */
-    .sidebar-menu > li.active > a {
-      background: #580db4 !important;
-      color: #ffffff !important;
-      box-shadow: 0 4px 12px rgba(88, 13, 180, 0.25);
-    }
-
-    /* === Treeview & Dropdown Menus === */
-    .treeview-menu {
-      background: rgba(0, 0, 0, 0.15) !important;
-      padding-left: 1rem !important;
-      margin: 0.25rem 0 !important;
-      border-left: 2px solid rgba(88, 13, 180, 0.2);
-      list-style: none;
-    }
-
-    .treeview-menu li a {
-      font-size: 12.5px !important;
-      color: #9ca3af !important;
-      padding: 0.6rem 0.75rem !important;
-      display: flex !important;
-      align-items: center;
-      text-decoration: none;
-      border-radius: 6px;
-      transition: all 0.2s;
-    }
-
-    .treeview-menu li a:hover {
-      color: #ffffff !important;
-      background: rgba(255, 255, 255, 0.03) !important;
-      padding-left: 1rem !important; /* Interactive nudge animation */
-    }
-
-    /* Caret Indicator Alignment */
-    .pull-right-container {
-      margin-left: auto;
-      display: inline-flex;
-      align-items: center;
-    }
-    
-    .pull-right-container i {
-      transition: transform 0.2s ease;
-    }
-    
-    .menu-open > a .pull-right-container i {
-      transform: rotate(-90deg); /* Modern directional collapse spin */
-    }
-
   section.sidebar
-    //- Profile UI Container
-    .user-panel
-      .pull-left.image
-        img(
-          src= user.files ? `/${user.files}` : '/dist/img/rms-logo.png',
-          alt='User Image',
-          style="width:42px; height:42px; border-radius:50%; object-fit:cover;"
-        )
-      .pull-left.info
-        p #{user.username}
-        small #{user.role}
-        a(href='#')
-          i.fa.fa-circle.text-success.mr-1(style="font-size: 9px;")
-          | Online
-
-    //- Global Input Search Field
-    form.sidebar-form(action='#', method='get')
-      .input-group
-        input.form-control(type='text', name='q', placeholder='Search menus...', id='sidebarSearch')
-        span.input-group-btn
-          button#search-btn.btn.btn-flat(type='submit', name='search')
-            i.fa.fa-search
- 
-    //- Dynamic Navigation Map Target
-    ul#sidebarMenu.sidebar-menu(data-widget='tree')
-      li.sidebar-home-item(class=(activeMenu === 'dashboard' ? 'active' : ''))
-        a(href='/erp/dashboard')
+    //- Sidebar User Identity Card
+    .erp-sidebar-user
+      .erp-avatar-circle
+        if user && user.files
           img(
-            src='/dist/img/rms-logo.svg', 
-            alt='RMS Logo', 
-            style='width: 18px; height: 18px; margin-right: 10px; vertical-align: middle;'
+            src=`/${user.files}`,
+            alt=sideUser,
+            onerror="this.style.display='none'; this.parentNode.textContent=this.getAttribute('data-initials');"
+            data-initials=sideInitials
           )
-          span Dashboard
+        else
+          | #{sideInitials}
+      .erp-sidebar-user__info
+        p.erp-sidebar-user__name #{sideUser}
+        span.erp-sidebar-user__role
+          span.erp-live-dot
+          | #{sideRole}
 
-      //- ============================================================
-      //- RMS MEDIA
-      //- ============================================================
+    //- Live Navigation Search
+    .erp-sidebar-search
+      i.fa-solid.fa-magnifying-glass
+      input#sidebarSearch(type='text', placeholder='Search modules...', autocomplete='off')
+
+    //- Navigation Menu
+    ul#sidebarMenu.sidebar-menu(data-widget='tree')
+      li.erp-nav-section Core
+      li(class=(activeMenu === 'dashboard' ? 'active' : ''))
+        a(href='/erp/dashboard', title='Command Center')
+          span.erp-nav-icon.erp-nav-icon--cyan
+            i.fa-solid.fa-gauge-high
+          span Command Center
+
+      if userRole === 'superadmin'
+        li.erp-nav-section Inventory &amp; Supply
+        li
+          a(href='/erp/rms/rms-items', title='Items Catalog')
+            span.erp-nav-icon.erp-nav-icon--blue
+              i.fa-solid.fa-microchip
+            span Items Catalog
+        li
+          a(href='/erp/rms/rms-purchase', title='Purchase Orders')
+            span.erp-nav-icon.erp-nav-icon--emerald
+              i.fa-solid.fa-cart-flatbed
+            span Purchase Orders
+        li
+          a(href='/erp/rms/rms-stock', title='Stock & Warehouse')
+            span.erp-nav-icon.erp-nav-icon--amber
+              i.fa-solid.fa-warehouse
+            span Stock &amp; Warehouse
+        li
+          a(href='/erp/rms/serials', title='Serial Tracking & Returns')
+            span.erp-nav-icon.erp-nav-icon--indigo
+              i.fa-solid.fa-barcode
+            span Serials &amp; Returns
+
+        li.erp-nav-section Sales &amp; Billing
+        li
+          a(href='/erp/rms/rms-quotation', title='Quotations')
+            span.erp-nav-icon.erp-nav-icon--teal
+              i.fa-solid.fa-file-invoice
+            span Quotations
+        li
+          a(href='/erp/rms/rms-challan', title='Delivery Challans')
+            span.erp-nav-icon.erp-nav-icon--cyan
+              i.fa-solid.fa-truck-fast
+            span Delivery Challans
+        li
+          a(href='/erp/rms/rms-invoice', title='Invoices & Billing')
+            span.erp-nav-icon.erp-nav-icon--rose
+              i.fa-solid.fa-receipt
+            span Invoices &amp; Billing
+        li
+          a(href='/erp/rms/rms-terms-and-conditions', title='Terms & Conditions')
+            span.erp-nav-icon.erp-nav-icon--slate
+              i.fa-solid.fa-scale-balanced
+            span Terms &amp; Policies
+
+        li.erp-nav-section E-Commerce Storefront
+        li
+          a(href='/erp/rms/website-products', title='Website Products')
+            span.erp-nav-icon.erp-nav-icon--blue
+              i.fa-solid.fa-boxes-stacked
+            span Website Products
+        li
+          a(href='/erp/rms/website-orders', title='Website Orders')
+            span.erp-nav-icon.erp-nav-icon--amber
+              i.fa-solid.fa-bag-shopping
+            span Website Orders
+        li
+          a(href='/erp/rms/website.admin/customers', title='Store Customers')
+            span.erp-nav-icon.erp-nav-icon--emerald
+              i.fa-solid.fa-users
+            span Store Customers
+        li
+          a(href='/', target='_blank', title='Open Live Storefront')
+            span.erp-nav-icon.erp-nav-icon--teal
+              i.fa-solid.fa-arrow-up-right-from-square
+            span Live Storefront
+
+      li.erp-nav-section Media &amp; System
       li.treeview(class=(activeMenu === 'rms-media' ? 'active menu-open' : ''))
-        a(href='#')
-          i.fa.fa-headphones(style='width: 18px; margin-right: 10px;')
+        a(href='#', title='RMS Media Hub')
+          span.erp-nav-icon.erp-nav-icon--indigo
+            i.fa-solid.fa-headphones
           span RMS Media
           span.pull-right-container
             i.fa.fa-angle-left.pull-right
-      
         ul.treeview-menu
           li(class=(activeMenu === 'rms-media-home' ? 'active' : ''))
             a(href='/erp/rms-media')
-              i.fa.fa-home(style='width: 14px; margin-right: 8px;')
-              | Media Home
-      
+              i.fa-solid.fa-house
+              |  Media Home
           li(class=(activeMenu === 'rms-media-music' ? 'active' : ''))
             a(href='/erp/rms-media/music')
-              i.fa.fa-music(style='width: 14px; margin-right: 8px;')
-              | Music Library
-      
+              i.fa-solid.fa-music
+              |  Music Library
           li(class=(activeMenu === 'rms-media-videos' ? 'active' : ''))
             a(href='/erp/rms-media/videos')
-              i.fa.fa-video-camera(style='width: 14px; margin-right: 8px;')
-              | Video Library
-      
+              i.fa-solid.fa-video
+              |  Video Library
           li(class=(activeMenu === 'rms-media-youtube' ? 'active' : ''))
             a(href='/erp/rms-media/youtube')
-              i.fa.fa-youtube-play(style='width: 14px; margin-right: 8px;')
-              | YouTube
-      
+              i.fa-brands.fa-youtube
+              |  YouTube
           li(class=(activeMenu === 'rms-media-playlists' ? 'active' : ''))
             a(href='/erp/rms-media/playlists')
-              i.fa.fa-list(style='width: 14px; margin-right: 8px;')
-              | Playlists
-      
+              i.fa-solid.fa-list-ul
+              |  Playlists
           li(class=(activeMenu === 'rms-media-downloads' ? 'active' : ''))
             a(href='/erp/rms-media/downloads')
-              i.fa.fa-download(style='width: 14px; margin-right: 8px;')
-              | Downloads    
-          
-      - var userRole = (user.roleName || '').toLowerCase().trim()      
+              i.fa-solid.fa-download
+              |  Downloads
+
       if userRole === 'superadmin'
         li.treeview
-          a(href='#')
-            img(src='/dist/img/main-logo.svg' style='width:14px; margin-right:10px;')
-            span RMS TecH Solutions 
+          a(href='#', title='Access Control')
+            span.erp-nav-icon.erp-nav-icon--slate
+              i.fa-solid.fa-user-shield
+            span Access Control
             span.pull-right-container
               i.fa.fa-angle-left.pull-right
           ul.treeview-menu
-            li.treeview
-              a(href='#')
-                img(src='/dist/img/items-logo.svg' style='width:14px; margin-right:8px;')
-                span RMS Items
-                span.pull-right-container
-                  i.fa.fa-angle-left.pull-right
-              ul.treeview-menu
-                li
-                  a(href='/erp/rms/rms-items')
-                    img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
-                    | Item List Dashboard
-                li
-                  a(href='/erp/rms/website-products')
-                    img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
-                    | Website Products
-                li
-                  a(href='/erp/rms/rms-purchase')
-                    img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
-                    | Item Purchase Management 
-                li
-                  a(href='/erp/rms/rms-stock')
-                    img(src='/dist/img/list-logo.svg' style='width:12px; margin-right:8px;')
-                    | Item Stock & Inventory
-                    
-            li.treeview
-              a(href='#')
-                img(src='/dist/img/quotation.svg' style='width:14px; margin-right:8px;')
-                span RMS Quotation
-                span.pull-right-container
-                  i.fa.fa-angle-left.pull-right
-              ul.treeview-menu
-                li
-                  a(href='/erp/rms/rms-quotation')
-                    img(src='/dist/img/quotationdashboard.svg' style='width:12px; margin-right:8px;')
-                    | Quotation Dashboard
-                    
-            li.treeview
-              a(href='#')
-                img(src='/dist/img/delivery.svg' style='width:14px; margin-right:8px;')
-                span RMS Challan
-                span.pull-right-container
-                  i.fa.fa-angle-left.pull-right
-              ul.treeview-menu
-                li
-                  a(href='/erp/rms/rms-challan')
-                    img(src='/dist/img/deliverydashboard.svg' style='width:12px; margin-right:8px;')
-                    | Challan Dashboard  
-                    
-            li.treeview
-              a(href='#')
-                img(src='/dist/img/invoicefolderr.png' style='width:14px; margin-right:8px;')
-                span RMS Invoice
-                span.pull-right-container
-                  i.fa.fa-angle-left.pull-right
-              ul.treeview-menu
-                li
-                  a(href='/erp/rms/rms-invoice')
-                    img(src='/dist/img/invocie.svg' style='width:12px; margin-right:8px;')
-                    | Invoice Dashboard
-
-      - var userRole = (user.roleName || '').toLowerCase().trim()      
-      if userRole === 'superadmin'
-        li.treeview
-          a(href='#')
-            img(src='/dist/img/main-logo.svg' style='width:14px; margin-right:10px;')
-            span Website Management
-            span.pull-right-container
-              i.fa.fa-angle-left.pull-right
-          ul.treeview-menu
-            li.treeview
-              a(href='#')
-                img(src='/dist/img/items-logo.svg' style='width:14px; margin-right:8px;')
-                span Website Order Management
-                span.pull-right-container
-                  i.fa.fa-angle-left.pull-right
-              ul.treeview-menu
-                li
-                  a(href='/erp/rms/website-orders')
-                    img(src='/dist/img/invocie.svg' style='width:12px; margin-right:8px;')
-                    | Order List Dashboard 
-
-            li.treeview
-              a(href='#')
-                img(src='/dist/img/items-logo.svg' style='width:14px; margin-right:8px;')
-                span Website Customer Management
-                span.pull-right-container
-                  i.fa.fa-angle-left.pull-right
-              ul.treeview-menu
-                li
-                  a(href='/erp/rms/website.admin/customers')
-                    img(src='/dist/img/invocie.svg' style='width:12px; margin-right:8px;')
-                    | Customers Dashboard                    
-
+            li
+              a(href='/erp/signup')
+                i.fa-solid.fa-users-gear
+                |  Users
+            li
+              a(href='/erp/roles')
+                i.fa-solid.fa-id-badge
+                |  Roles
+            li
+              a(href='/erp/permission')
+                i.fa-solid.fa-key
+                |  Permissions
 
 script.
-  document.addEventListener("DOMContentLoaded", function() {
-    // Force body to have collapse classes on page load
-    document.body.classList.add('sidebar-mini', 'sidebar-collapse');
-    
-    // If AdminLTE's window plugin tries to expand it, this stops it
-    if (window.jQuery && $.AdminLTE && $.AdminLTE.pushMenu) {
-      // Ensures the framework reads the layout state as collapsed
-      $('body').addClass('sidebar-collapse');
+  document.addEventListener("DOMContentLoaded", function () {
+    // Restore user sidebar collapse preference (expanded by default on desktop)
+    var savedState = null;
+    try {
+      savedState = localStorage.getItem('rms_sidebar_collapsed');
+    } catch (e) {}
+
+    if (window.innerWidth >= 768) {
+      if (savedState === '1') {
+        document.body.classList.add('sidebar-collapse');
+      } else {
+        document.body.classList.remove('sidebar-collapse');
+      }
+    }
+
+    // Persist toggle state when clicking hamburger button
+    var toggleBtn = document.querySelector('.main-header .sidebar-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        setTimeout(function () {
+          try {
+            var isCollapsed = document.body.classList.contains('sidebar-collapse');
+            localStorage.setItem('rms_sidebar_collapsed', isCollapsed ? '1' : '0');
+          } catch (e) {}
+        }, 50);
+      });
+    }
+
+    // Highlight active route automatically
+    var currentPath = window.location.pathname.replace(/\/+$/, '');
+    var menuLinks = document.querySelectorAll('#sidebarMenu a[href]');
+    menuLinks.forEach(function (link) {
+      var href = link.getAttribute('href');
+      if (!href || href === '#' || href === '/') return;
+      var normalizedHref = href.replace(/\/+$/, '');
+      if (currentPath === normalizedHref || (normalizedHref !== '/erp/dashboard' && currentPath.indexOf(normalizedHref + '/') === 0)) {
+        var li = link.closest('li');
+        if (li) li.classList.add('active');
+        var parentTree = link.closest('li.treeview');
+        if (parentTree) {
+          parentTree.classList.add('active', 'menu-open');
+          var subMenu = parentTree.querySelector('.treeview-menu');
+          if (subMenu) subMenu.style.display = 'block';
+        }
+      }
+    });
+
+    // Smart sidebar search across top-level & nested items
+    var searchInput = document.getElementById('sidebarSearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        var q = this.value.trim().toLowerCase();
+        var items = document.querySelectorAll('#sidebarMenu > li');
+        items.forEach(function (li) {
+          if (li.classList.contains('erp-nav-section')) {
+            li.style.display = q ? 'none' : '';
+            return;
+          }
+          if (!q) {
+            li.style.display = '';
+            li.querySelectorAll('.treeview-menu > li').forEach(function (sub) {
+              sub.style.display = '';
+            });
+            return;
+          }
+          var matched = false;
+          if (li.classList.contains('treeview')) {
+            var subItems = li.querySelectorAll('.treeview-menu > li');
+            subItems.forEach(function (sub) {
+              var subText = (sub.textContent || '').toLowerCase();
+              if (subText.indexOf(q) !== -1) {
+                sub.style.display = '';
+                matched = true;
+              } else {
+                sub.style.display = 'none';
+              }
+            });
+            var parentLabel = (li.querySelector('a > span:nth-child(2)') || {}).textContent || '';
+            if (parentLabel.toLowerCase().indexOf(q) !== -1) {
+              matched = true;
+              subItems.forEach(function (sub) { sub.style.display = ''; });
+            }
+            if (matched) {
+              li.style.display = '';
+              li.classList.add('menu-open');
+              var menu = li.querySelector('.treeview-menu');
+              if (menu) menu.style.display = 'block';
+            } else {
+              li.style.display = 'none';
+            }
+          } else {
+            var text = (li.textContent || '').toLowerCase();
+            li.style.display = text.indexOf(q) !== -1 ? '' : 'none';
+          }
+        });
+      });
     }
   });

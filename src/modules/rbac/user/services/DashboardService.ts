@@ -1,4 +1,4 @@
-import { IDashboardService } from "../interfaces/IDashboardService";
+import { IDashboardService, IErpOverview } from "../interfaces/IDashboardService";
 import { DashboardRepository } from "../repositories/DashboardRepository";
 
 export class DashboardService implements IDashboardService {
@@ -8,7 +8,11 @@ export class DashboardService implements IDashboardService {
     this.dashboardRepo = new DashboardRepository();
   }
 
-  async getTotalUserCount(): Promise<number> {
+  public async getTotalUserCount(): Promise<number> {
     return await this.dashboardRepo.countTotalUsers();
+  }
+
+  public async getErpOverview(): Promise<IErpOverview> {
+    return await this.dashboardRepo.getErpOverview();
   }
 }

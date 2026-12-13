@@ -17,6 +17,7 @@ block style
         .website-item small { color:#8492a3; }
         .website-stock { display:inline-block; padding:5px 8px; border-radius:20px; color:#18734e; background:#e8f7ef; font-size:12px; font-weight:600; white-space:nowrap; }
         .website-stock-empty { color:#9a4b43; background:#fff0ee; }
+        .website-warranty { min-width:140px; max-width:220px; white-space:normal; color:#40536b; }
         .website-options { min-width:115px; }
         .website-options label { display:block; margin:3px 0; color:#40536b; font-weight:400; white-space:nowrap; }
         .website-options input { margin-right:5px; }
@@ -56,6 +57,7 @@ block content
                             th ERP item
                             th Price
                             th Available stock
+                            th Warranty
                             th Website settings
                             th Product URL slug
                             th
@@ -90,6 +92,12 @@ block content
                                         else
                                             span.website-stock.website-stock-empty Out of stock
 
+                                    td.website-warranty
+                                        if product.warranty
+                                            = product.warranty
+                                        else
+                                            span.text-muted Not set in RMS Items
+
                                     td
                                         .website-options
                                             label
@@ -119,7 +127,7 @@ block content
                                             |  Save
                         else
                             tr
-                                td.website-products-empty(colspan="6")
+                                td.website-products-empty(colspan="7")
                                     if search
                                         | No ERP items match “#{search}”.
                                     else

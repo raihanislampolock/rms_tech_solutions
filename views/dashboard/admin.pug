@@ -1,194 +1,382 @@
 extends ../layout
 
 block style
-  style.
-    /* Subtle Tech Grid Background */
-    section.content {
-      background-image: 
-        radial-gradient(#3c8dbc1a 1px, transparent 1px), 
-        radial-gradient(#3c8dbc1a 1px, transparent 1px);
-      background-size: 20px 20px;
-      background-position: 0 0, 10px 10px;
-      min-height: 100vh;
-    }
-
-    .neon-box {
-      background: rgba(255, 255, 255, 0.9) !important;
-      backdrop-filter: blur(5px); /* Modern Glassmorphism */
-      border: 1px solid rgba(0, 0, 0, 0.05);
-      border-radius: 12px !important;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08) !important;
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease !important;
-    }
-
-    .neon-box:hover {
-      transform: translateY(-5px) scale(1.01);
-      box-shadow: 0 15px 35px rgba(60, 141, 188, 0.2) !important;
-    }
-
-    .info-box-icon {
-      transition: all 0.4s ease;
-      display: flex !important;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .neon-box:hover .info-box-icon {
-      filter: brightness(1.2);
-    }
-    
-    /* Clean text containment overrides */
-    .info-box-content {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  link(rel='stylesheet', href='/css/admin-dashboard.css')
 
 include ../partials/dashboard-selector
 
 block content
-  section.content-header
-    h1
-      | SuperAdmin Dashboard
-    ol.breadcrumb
-      li
-        a(href='/erp/dashboard')
-          img(
-            src='/dist/img/rms-logo.svg', 
-            alt='RMS Logo', 
-            style='width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; display: inline-block;'
-          )
-          | Dashboard
+  - var statsData = erpOverview || {}
+  - var fmtNum = function(n) { return Number(n || 0).toLocaleString('en-IN'); }
+  - var fmtMoney = function(n) { return '৳ ' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+  - var displayUser = (user && user.username) ? user.username : 'Administrator'
+  - var displayRole = (user && (user.roleName || user.role)) ? (user.roleName || user.role) : 'SuperAdmin'
 
-  section.content
+  section.content.admin-dashboard
     +dashboardSelector(user.roleName)
 
-    .row
-      .col-md-12
-        .box.box-parrot(style="background: transparent; border: none; box-shadow: none;")
-          .box-header(style="padding-bottom: 20px;")
-            h3.box-title(style="font-weight: 700; color: #2c3e50; letter-spacing: 1px;") 
-              i.fa.fa-rocket(style="margin-right: 10px; color: #3c8dbc;")
-              | RMS COMMAND CENTER
+    //- ==================== 1. COMMAND CENTER HERO ====================
+    .erp-hero
+      .erp-hero__orb.erp-hero__orb--cyan
+      .erp-hero__orb.erp-hero__orb--blue
 
-    .row
-      //- Row 1: Item Modules
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-items' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/list-logo.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") RMS ITEMS
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Manage Inventory
-              .progress
-                .progress-bar(style='width: 100%; background: #3c8dbc;')
+      .erp-hero__content
+        span.erp-hero__eyebrow
+          span.erp-live-dot
+          | RMS TECH SOLUTIONS • ENTERPRISE ERP
+        h1.erp-hero__title#erpGreeting Welcome back, #{displayUser}
+        p.erp-hero__sub
+          | Unified operations hub for IT hardware inventory, serial tracking, corporate quotations, challans, VAT billing, and your e-commerce storefront.
+        .erp-hero__meta
+          span.erp-hero__pill
+            i.fa-solid.fa-shield-halved
+            | Role: #{displayRole}
+          span.erp-hero__pill
+            i.fa-regular.fa-calendar
+            span#erpTodayDate Today
+          span.erp-hero__pill
+            i.fa-solid.fa-users
+            | #{fmtNum(statsData.totalUsers)} ERP Users
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-purchase' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/item-stock.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") ITEM PURCHASE
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Supply Chain Orders
-              .progress
-                .progress-bar(style='width: 100%; background: #00a65a;')           
+      .erp-hero__telemetry
+        .telemetry-card
+          .telemetry-card__icon
+            i.fa-solid.fa-microchip
+          div
+            strong #{fmtNum(statsData.totalItems)}
+            span Catalog Items
+        .telemetry-card
+          .telemetry-card__icon.telemetry-card__icon--emerald
+            i.fa-solid.fa-cubes
+          div
+            strong #{fmtNum(statsData.totalStockQty)}
+            span Units in Stock
+        .telemetry-card
+          .telemetry-card__icon.telemetry-card__icon--amber
+            i.fa-solid.fa-file-invoice
+          div
+            strong #{fmtNum(statsData.totalQuotations)}
+            span Quotations
+        .telemetry-card
+          .telemetry-card__icon.telemetry-card__icon--indigo
+            i.fa-solid.fa-bag-shopping
+          div
+            strong #{fmtNum(statsData.websiteOrders)}
+            span Web Orders
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-stock' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/item-purchase.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") STOCK & INVENTORY
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Warehouse Control
-              .progress
-                .progress-bar(style='width: 100%; background: #f39c12;')
+    //- ==================== 2. LIVE KPI METRICS STRIP ====================
+    .kpi-grid
+      .kpi-card
+        .kpi-card__top
+          span.kpi-card__label Inventory &amp; Serials
+          span.kpi-card__badge.kpi-card__badge--blue
+            i.fa-solid.fa-boxes-stacked
+        .kpi-card__value #{fmtNum(statsData.totalStockQty)} Units
+        .kpi-card__footer
+          span #{fmtNum(statsData.inStockSerials)} tracked serials
+          if Number(statsData.lowStockCount || 0) > 0
+            span.kpi-pill.kpi-pill--warn #{fmtNum(statsData.lowStockCount)} low stock
+          else
+            span.kpi-pill.kpi-pill--success Healthy
 
-    .row
-      //- Row 2: Sales & Documentation Modules
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-quotation' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/quotationdashboard.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") QUOTATIONS
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Sales & Estimations
-              .progress
-                .progress-bar(style='width: 100%; background: #00a65a;')
+      .kpi-card
+        .kpi-card__top
+          span.kpi-card__label Sales &amp; Dispatch
+          span.kpi-card__badge.kpi-card__badge--emerald
+            i.fa-solid.fa-truck-fast
+        .kpi-card__value #{fmtNum(statsData.totalChallans)} Challans
+        .kpi-card__footer
+          span #{fmtNum(statsData.totalQuotations)} active quotations
+          if Number(statsData.pendingChallans || 0) > 0
+            span.kpi-pill.kpi-pill--info #{fmtNum(statsData.pendingChallans)} pending
+          else
+            span.kpi-pill.kpi-pill--success All clear
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-challan' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/delivery.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") CHALLAN
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Dispatch & Logistics
-              .progress
-                .progress-bar(style='width: 100%; background: #00c0ef;')
+      .kpi-card
+        .kpi-card__top
+          span.kpi-card__label Billed Revenue
+          span.kpi-card__badge.kpi-card__badge--amber
+            i.fa-solid.fa-receipt
+        .kpi-card__value #{fmtMoney(statsData.totalInvoiceRevenue)}
+        .kpi-card__footer
+          span Across #{fmtNum(statsData.totalInvoices)} invoices
+          span.kpi-pill.kpi-pill--info #{fmtNum(statsData.totalPurchases)} purchases
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-invoice' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/invocie.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") INVOICE
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Billing Settlements
-              .progress
-                .progress-bar(style='width: 100%; background: #dd4b39;')          
+      .kpi-card
+        .kpi-card__top
+          span.kpi-card__label Online Storefront
+          span.kpi-card__badge.kpi-card__badge--indigo
+            i.fa-solid.fa-globe
+        .kpi-card__value #{fmtMoney(statsData.websiteRevenue)}
+        .kpi-card__footer
+          span #{fmtNum(statsData.websiteProducts)} live products • #{fmtNum(statsData.websiteCustomers)} clients
+          if Number(statsData.pendingOrders || 0) > 0
+            span.kpi-pill.kpi-pill--rose #{fmtNum(statsData.pendingOrders)} pending
+          else
+            span.kpi-pill.kpi-pill--success Active
 
-    .row
-      //- Row 3: Configurations & Management (Perfectly balances grid architecture)
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/rms-terms-and-conditions' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/terms-policy.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") TERMS & CONDITIONS
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Policy Documents
-              .progress
-                .progress-bar(style='width: 100%; background: #605ca8;')                                                                   
+    //- ==================== 3. WORKFLOW MODULES: INVENTORY & SUPPLY ====================
+    .erp-section-head
+      .erp-section-head__left
+        .erp-section-head__bar
+        div
+          h2 Inventory &amp; Supply Chain
+          p Manage hardware catalog, supplier purchases, warehouse stock, and serial lifecycle.
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        .info-box.neon-box(style="opacity: 0.6; border: 1px dashed #bbb;")
-          span.info-box-icon(style="background: #f4f4f4;")
-            i.fa.fa-plus(style="color: #bbb;")
-          .info-box-content
-            span.info-box-text(style="color: #bbb; font-weight: 700;") NEW MODULE
-            span.info-box-number(style="color: #ccc; font-weight: 400; font-size: 12px;") Coming Soon
-            .progress
-              .progress-bar(style='width: 0%; background: #ccc;')
+    .module-launch-grid
+      a.erp-module-card(href='/erp/rms/rms-items')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-blue
+              i.fa-solid.fa-microchip
+            span.erp-module-card__count #{fmtNum(statsData.totalItems)} Items
+          h3.erp-module-card__title RMS Items Catalog
+          p.erp-module-card__desc Hardware SKUs, specifications, models, pricing, and warranty rules.
+        .erp-module-card__foot
+          span Manage Items
+          i.fa-solid.fa-arrow-right
 
-    .row
-      .col-md-12
-        .box.box-parrot
-          .box-header
-            h3.box-title Quick Link Button for Website Management      
+      a.erp-module-card(href='/erp/rms/rms-purchase')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-emerald
+              i.fa-solid.fa-cart-flatbed
+            span.erp-module-card__count #{fmtNum(statsData.totalPurchases)} POs
+          h3.erp-module-card__title Purchase Orders
+          p.erp-module-card__desc Record supplier procurement, serial intake, and purchase PDFs.
+        .erp-module-card__foot
+          span Open Purchases
+          i.fa-solid.fa-arrow-right
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/website-orders' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/delivery.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") Website
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Order List
-              .progress
-                .progress-bar(style='width: 100%; background: #00c0ef;')
+      a.erp-module-card(href='/erp/rms/rms-stock')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-amber
+              i.fa-solid.fa-warehouse
+            span.erp-module-card__count #{fmtNum(statsData.totalStockQty)} Units
+          h3.erp-module-card__title Stock &amp; Warehouse
+          p.erp-module-card__desc Real-time on-hand, reserved, and sellable warehouse stock levels.
+        .erp-module-card__foot
+          span Inspect Stock
+          i.fa-solid.fa-arrow-right
 
-      .col-lg-4.col-md-6.col-sm-6.col-xs-12
-        a(href='/erp/rms/website.admin/customers' style='text-decoration:none;')
-          .info-box.neon-box
-            span.info-box-icon(style="background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);")
-              img(src='/dist/img/invocie.svg' style='width: 40px; filter: invert(1);')
-            .info-box-content
-              span.info-box-text(style="color: #2c3e50; font-size: 16px; font-weight: 700;") Website
-              span.info-box-number(style="font-size: 12px; font-weight: 400; color: #7f8c8d;") Coustomers
-              .progress
-                .progress-bar(style='width: 100%; background: #dd4b39;')        
+      a.erp-module-card(href='/erp/rms/serials')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-indigo
+              i.fa-solid.fa-barcode
+            span.erp-module-card__count #{fmtNum(statsData.inStockSerials)} In Stock
+          h3.erp-module-card__title Serials &amp; Returns
+          p.erp-module-card__desc Barcode lookup, warranty lifecycle, returns, and stock reconciliation.
+        .erp-module-card__foot
+          span Track Serials
+          i.fa-solid.fa-arrow-right
+
+    //- ==================== 4. WORKFLOW MODULES: SALES, DISPATCH & BILLING ====================
+    .erp-section-head
+      .erp-section-head__left
+        .erp-section-head__bar.erp-section-head__bar--emerald
+        div
+          h2 Sales, Dispatch &amp; Billing
+          p Issue commercial quotations, dispatch delivery challans, and settle corporate invoices.
+
+    .module-launch-grid
+      a.erp-module-card(href='/erp/rms/rms-quotation')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-teal
+              i.fa-solid.fa-file-invoice
+            span.erp-module-card__count #{fmtNum(statsData.totalQuotations)} Quotes
+          h3.erp-module-card__title Quotations
+          p.erp-module-card__desc Create branded proposals, generate PDFs, and email clients directly.
+        .erp-module-card__foot
+          span Manage Quotations
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms/rms-challan')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-cyan
+              i.fa-solid.fa-truck-fast
+            span.erp-module-card__count #{fmtNum(statsData.totalChallans)} Challans
+          h3.erp-module-card__title Delivery Challans
+          p.erp-module-card__desc Assign hardware serials, dispatch deliveries, and print challan slips.
+        .erp-module-card__foot
+          span Dispatch Orders
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms/rms-invoice')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-rose
+              i.fa-solid.fa-receipt
+            span.erp-module-card__count #{fmtNum(statsData.totalInvoices)} Invoices
+          h3.erp-module-card__title Invoices &amp; Billing
+          p.erp-module-card__desc Generate VAT-ready billing settlements from quotations or challans.
+        .erp-module-card__foot
+          span Open Billing
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms/rms-terms-and-conditions')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-slate
+              i.fa-solid.fa-scale-balanced
+            span.erp-module-card__count Templates
+          h3.erp-module-card__title Terms &amp; Policies
+          p.erp-module-card__desc Reusable payment, timeline, and warranty terms for quotations.
+        .erp-module-card__foot
+          span Manage Terms
+          i.fa-solid.fa-arrow-right
+
+    //- ==================== 5. WORKFLOW MODULES: E-COMMERCE & SYSTEM ====================
+    .erp-section-head
+      .erp-section-head__left
+        .erp-section-head__bar.erp-section-head__bar--indigo
+        div
+          h2 E-Commerce Storefront &amp; System
+          p Control public catalog visibility, process online orders, and manage ERP permissions.
+
+    .module-launch-grid
+      a.erp-module-card(href='/erp/rms/website-products')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-blue
+              i.fa-solid.fa-boxes-stacked
+            span.erp-module-card__count #{fmtNum(statsData.websiteProducts)} Published
+          h3.erp-module-card__title Website Products
+          p.erp-module-card__desc Publish ERP inventory to your storefront, set URL slugs, and feature gear.
+        .erp-module-card__foot
+          span Configure Storefront
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms/website-orders')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-amber
+              i.fa-solid.fa-bag-shopping
+            span.erp-module-card__count #{fmtNum(statsData.websiteOrders)} Orders
+          h3.erp-module-card__title Website Orders
+          p.erp-module-card__desc Review incoming customer checkouts, update statuses, and fulfill shipments.
+        .erp-module-card__foot
+          span View Orders
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms/website.admin/customers')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-emerald
+              i.fa-solid.fa-users
+            span.erp-module-card__count #{fmtNum(statsData.websiteCustomers)} Clients
+          h3.erp-module-card__title Store Customers
+          p.erp-module-card__desc Browse registered storefront accounts, company profiles, and contacts.
+        .erp-module-card__foot
+          span Manage Customers
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/signup')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-indigo
+              i.fa-solid.fa-user-shield
+            span.erp-module-card__count #{fmtNum(statsData.totalUsers)} Users
+          h3.erp-module-card__title Users &amp; Access
+          p.erp-module-card__desc Manage internal staff accounts, RBAC roles, and system permissions.
+        .erp-module-card__foot
+          span Manage Team
+          i.fa-solid.fa-arrow-right
+
+    //- ==================== 6. LIVE OPERATIONS FEEDS ====================
+    .erp-section-head
+      .erp-section-head__left
+        .erp-section-head__bar.erp-section-head__bar--amber
+        div
+          h2 Recent Operations Activity
+          p Real-time snapshot of your latest quotations, invoices, and website orders.
+
+    .activity-grid
+      //- Recent Quotations
+      .activity-panel
+        .activity-panel__head
+          h3
+            i.fa-solid.fa-file-invoice(style='color:#0d9488;')
+            | Recent Quotations
+          a(href='/erp/rms/rms-quotation') View all
+        .activity-panel__body
+          if statsData.recentQuotations && statsData.recentQuotations.length
+            each q in statsData.recentQuotations
+              .activity-row
+                .activity-row__main
+                  span.activity-row__title= q.companyName
+                  span.activity-row__sub #{q.refNumber} • #{q.createdAt}
+                .activity-row__right
+                  a.pdf-mini-btn(href=`/api/rms/rms-quotation/view-pdf/${q.id}`, target='_blank', title='View Quotation PDF')
+                    i.fa-regular.fa-file-pdf
+                    | PDF
+          else
+            .activity-empty
+              i.fa-regular.fa-folder-open
+              | No quotations created yet.
+
+      //- Recent Invoices
+      .activity-panel
+        .activity-panel__head
+          h3
+            i.fa-solid.fa-receipt(style='color:#e11d48;')
+            | Recent Invoices
+          a(href='/erp/rms/rms-invoice') View all
+        .activity-panel__body
+          if statsData.recentInvoices && statsData.recentInvoices.length
+            each inv in statsData.recentInvoices
+              - var invStatus = String(inv.invoiceStatus || 'pending').toLowerCase()
+              .activity-row
+                .activity-row__main
+                  span.activity-row__title= inv.companyName
+                  span.activity-row__sub #{inv.invoiceNumber} • #{inv.createdAt}
+                .activity-row__right
+                  span.activity-row__amount= fmtMoney(inv.totalAmount)
+                  span.kpi-pill(class=(invStatus === 'paid' ? 'kpi-pill--success' : invStatus === 'cancelled' ? 'kpi-pill--rose' : 'kpi-pill--warn'))= inv.invoiceStatus
+          else
+            .activity-empty
+              i.fa-regular.fa-folder-open
+              | No invoices issued yet.
+
+      //- Recent Website Orders
+      .activity-panel
+        .activity-panel__head
+          h3
+            i.fa-solid.fa-bag-shopping(style='color:#d97706;')
+            | Recent Website Orders
+          a(href='/erp/rms/website-orders') View all
+        .activity-panel__body
+          if statsData.recentOrders && statsData.recentOrders.length
+            each ord in statsData.recentOrders
+              - var ordStatus = String(ord.status || 'Pending').toLowerCase()
+              .activity-row
+                .activity-row__main
+                  span.activity-row__title= ord.customerName
+                  span.activity-row__sub #{ord.orderNumber} • #{ord.createdAt}
+                .activity-row__right
+                  span.activity-row__amount= fmtMoney(ord.grandTotal)
+                  span.kpi-pill(class=(ordStatus === 'delivered' || ordStatus === 'confirmed' ? 'kpi-pill--success' : ordStatus === 'cancelled' ? 'kpi-pill--rose' : 'kpi-pill--info'))= ord.status
+          else
+            .activity-empty
+              i.fa-regular.fa-folder-open
+              | No online orders yet.
+
+block script
+  script.
+    (function () {
+      var greetingEl = document.getElementById('erpGreeting');
+      var dateEl = document.getElementById('erpTodayDate');
+      var now = new Date();
+      var hr = now.getHours();
+      var salutation = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+      if (greetingEl) {
+        var namePart = greetingEl.textContent.replace('Welcome back, ', '');
+        greetingEl.textContent = salutation + ', ' + namePart;
+      }
+      if (dateEl) {
+        dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      }
+    })();
