@@ -54,6 +54,12 @@ export class WebsiteOrderService {
 
     }
 
+    public async getCustomerOrders(customerId: number): Promise<IWebsiteOrder[]> {
+
+        return await this.orderRepository.getCustomerOrders(customerId);
+
+    }
+
     public async getAll(searchStr: string, page: number, limit: number): Promise<{
 
         data: IWebsiteOrder[];

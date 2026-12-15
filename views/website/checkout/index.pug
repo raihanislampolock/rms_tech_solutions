@@ -22,36 +22,38 @@ block content
                             .store-panel-header
                                 h2 Delivery & Billing Information
                                 p.mb-0.mt-1.text-muted.small Your contact details help us coordinate dispatch, invoicing, and warranty coverage.
+                                if customerProfile
+                                    p.mb-0.mt-2.text-muted.small Your saved account details are filled in. You can update your phone or delivery details for this order.
 
                             .store-panel-body
                                 .row.g-3
                                     .col-12
                                         label.form-label(for="customer-name") Full Name / Contact Person *
-                                        input#customer-name.form-control(type="text" name="customerName" autocomplete="name" required placeholder="e.g. Tanvir Ahmed")
+                                        input#customer-name.form-control(type="text" name="customerName" autocomplete="name" required placeholder="e.g. Tanvir Ahmed" value=customerProfile ? customerProfile.customerName : "" readonly=customerProfile ? true : undefined)
 
                                     .col-md-6
                                         label.form-label(for="customer-email") Email Address (for invoice)
-                                        input#customer-email.form-control(type="email" name="email" autocomplete="email" placeholder="e.g. name@company.com")
+                                        input#customer-email.form-control(type="email" name="email" autocomplete="email" placeholder="e.g. name@company.com" value=customerProfile ? customerProfile.email : "" readonly=customerProfile ? true : undefined)
 
                                     .col-md-6
                                         label.form-label(for="customer-phone") Mobile Number (for delivery verification) *
-                                        input#customer-phone.form-control(type="tel" name="phone" autocomplete="tel" required placeholder="e.g. 017XXXXXXXX")
+                                        input#customer-phone.form-control(type="tel" name="phone" autocomplete="tel" required placeholder="e.g. 017XXXXXXXX" value=customerProfile ? customerProfile.phone : "")
 
                                     .col-12
                                         label.form-label(for="customer-company") Organization / Company Name (Optional)
-                                        input#customer-company.form-control(type="text" name="company" autocomplete="organization" placeholder="e.g. Acme Tech Ltd")
+                                        input#customer-company.form-control(type="text" name="company" autocomplete="organization" placeholder="e.g. Acme Tech Ltd" value=customerProfile ? customerProfile.company : "")
 
                                     .col-12
                                         label.form-label(for="customer-address") Complete Delivery Address *
-                                        textarea#customer-address.form-control(name="address" rows="3" autocomplete="street-address" required placeholder="House, Road, Area, District")
+                                        textarea#customer-address.form-control(name="address" rows="3" autocomplete="street-address" required placeholder="House, Road, Area, District")= customerProfile ? customerProfile.address : ""
 
                                     .col-md-6
                                         label.form-label(for="customer-city") City / District
-                                        input#customer-city.form-control(type="text" name="city" autocomplete="address-level2" placeholder="e.g. Dhaka")
+                                        input#customer-city.form-control(type="text" name="city" autocomplete="address-level2" placeholder="e.g. Dhaka" value=customerProfile ? customerProfile.city : "")
 
                                     .col-md-6
                                         label.form-label(for="customer-country") Country
-                                        input#customer-country.form-control(type="text" name="country" value="Bangladesh" autocomplete="country-name")
+                                        input#customer-country.form-control(type="text" name="country" value=customerProfile && customerProfile.country ? customerProfile.country : "Bangladesh" autocomplete="country-name")
 
                                     .col-12
                                         label.form-label(for="customer-notes") Order Notes & Configuration Requests (Optional)

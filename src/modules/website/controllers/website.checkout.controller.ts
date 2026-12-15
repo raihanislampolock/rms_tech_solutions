@@ -2,11 +2,13 @@ import { Controller } from "../../../core/Controller";
 import { HttpRequest, HttpResponse } from "../../../core/Types";
 import { WebsiteCartService } from "../services/website.cart.service";
 import { WebsiteOrderService } from "../services/website.order.service";
+import { WebsiteCustomerService } from "../services/website.customer.service";
 
 export class WebsiteCheckoutController extends Controller {
 
     private cartService: WebsiteCartService;
     private websiteOrderService: WebsiteOrderService;
+    private websiteCustomerService: WebsiteCustomerService;
 
     constructor() {
 
@@ -14,7 +16,8 @@ export class WebsiteCheckoutController extends Controller {
 
         this.cartService =
             this.getService<WebsiteCartService>("WebsiteCartService");
-            this.websiteOrderService = this.getService<WebsiteOrderService>("WebsiteOrderService");
+        this.websiteOrderService = this.getService<WebsiteOrderService>("WebsiteOrderService");
+        this.websiteCustomerService = this.getService<WebsiteCustomerService>("WebsiteCustomerService");
 
     }
 
@@ -30,38 +33,52 @@ export class WebsiteCheckoutController extends Controller {
 
     public async index( req: HttpRequest,resp: HttpResponse ) {
 
-        const cart =
-            req.session.cart || {
-                items: []
-            };
+        try {
 
-        let grandTotal = 0;
+            const cart =
+                req.session.cart || {
+                    items: []
+                };
 
-        for (const item of cart.items) {
+            let grandTotal = 0;
 
-            item.itemPrice = Number(item.itemPrice);
-            item.quantity = Number(item.quantity);
-            item.subtotal = item.itemPrice * item.quantity;
-            grandTotal += item.subtotal;
+            for (const item of cart.items) {
 
-        }
-
-        // console.log("Cart Session:");
-        // console.log(req.session.cart);
-
-        return resp.view(
-            "website/checkout/index",
-            {
-
-                page: "checkout",
-
-                products: cart.items,
-
-                grandTotal
+                item.itemPrice = Number(item.itemPrice);
+                item.quantity = Number(item.quantity);
+                item.subtotal = item.itemPrice * item.quantity;
+                grandTotal += item.subtotal;
 
             }
 
-        );
+            const websiteCustomer = resp.locals.websiteCustomer;
+            const customerId = Number(websiteCustomer && websiteCustomer.customerId);
+            const customerProfile = Number.isSafeInteger(customerId) && customerId > 0
+                ? await this.getCustomerProfile(customerId)
+                : null;
+
+            return resp.view(
+                "website/checkout/index",
+                {
+
+                    page: "checkout",
+
+                    products: cart.items,
+
+                    grandTotal,
+
+                    customerProfile
+
+                }
+
+            );
+
+        } catch (error) {
+
+            console.error("Website checkout page error:", error);
+            return resp.status(500).send("Unable to load checkout. Please try again.");
+
+        }
 
     }
 
@@ -69,11 +86,30 @@ export class WebsiteCheckoutController extends Controller {
 
         try {
 
+            const websiteCustomer = resp.locals.websiteCustomer;
+            const customerId = Number(websiteCustomer && websiteCustomer.customerId);
+            const hasCustomerAccount = Number.isSafeInteger(customerId) && customerId > 0;
+            const customerProfile = hasCustomerAccount
+                ? await this.getCustomerProfile(customerId)
+                : null;
+            const customer = hasCustomerAccount
+                ? {
+                    ...req.body,
+                    customerId,
+                    customerName: customerProfile
+                        ? customerProfile.customerName
+                        : websiteCustomer.customerName,
+                    email: customerProfile
+                        ? customerProfile.email
+                        : websiteCustomer.email
+                }
+                : req.body;
+
             const order =
 
                 await this.websiteOrderService.createOrder(
 
-                    req.body,
+                    customer,
 
                     req.session
 
@@ -93,13 +129,29 @@ export class WebsiteCheckoutController extends Controller {
 
             console.error(error);
 
-            return resp.redirect(
-
-                "/website/checkout"
-
-            );
+            return resp.redirect("/website/checkout");
 
         }
+
+    }
+
+    private async getCustomerProfile(customerId: number) {
+
+        const customer = await this.websiteCustomerService.getById(customerId);
+
+        if (!customer) {
+            return null;
+        }
+
+        return {
+            customerName: customer.customerName,
+            email: customer.email || "",
+            phone: customer.phone || "",
+            company: customer.company || "",
+            address: customer.address || "",
+            city: customer.city || "",
+            country: customer.country || ""
+        };
 
     }
 

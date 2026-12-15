@@ -25,8 +25,38 @@ export class WebsiteController extends Controller {
         this.onGet("/website/order-success/:orderNumber",[],false, this.orderSuccess);
         this.onGet("/website/track-order", [], false, this.trackOrderPage);
         this.onPost("/website/track-order", [], false, this.trackOrder);
+        this.onGet("/website/account", [], false, this.customerAccount);
         this.onGet("/rms/website-products", [], this.auth.private, this.manageWebsiteProducts);
         this.onPost("/rms/website-products/:itemId", [], this.auth.private, this.saveWebsiteProduct);
+
+    }
+
+    public async customerAccount(req: HttpRequest, resp: HttpResponse) {
+
+        const customer = resp.locals.websiteCustomer;
+        const customerId = Number(customer && customer.customerId);
+
+        if (!Number.isSafeInteger(customerId) || customerId <= 0) {
+            return resp.redirect("/website/login");
+        }
+
+        try {
+
+            const orders = await this.websiteOrderService.getCustomerOrders(customerId);
+
+            return resp.view("website/account/index", {
+                title: "Customer Account | RMS Tech Solutions",
+                page: "customer-account",
+                customer,
+                orders
+            });
+
+        } catch (error) {
+
+            console.error("Customer account page error:", error);
+            return resp.status(500).send("Unable to load your account. Please try again.");
+
+        }
 
     }
 

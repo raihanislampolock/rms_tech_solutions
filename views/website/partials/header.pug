@@ -72,9 +72,9 @@ nav.navbar.navbar-expand-lg.navbar-dark.sticky-top.store-nav
 
                 if websiteCustomer
                     li.nav-item.ms-lg-2
-                        span.nav-link.store-customer
+                        a.nav-link.store-customer(href="/website/account")
                             i.fa-solid.fa-circle-user.me-1.text-cyan
-                            | #{websiteCustomer.customerName}
+                            | My Account
 
                     li.nav-item
                         a.nav-link.store-login(href="/website/logout")

@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 alert(result.message);
 
-                window.location.href = "/";
+                window.location.href = "/website/account";
 
             } else {
 

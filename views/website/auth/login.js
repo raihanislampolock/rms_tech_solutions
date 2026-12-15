@@ -18,7 +18,7 @@ $(document).ready(function () {
 
                     alert(response.message);
 
-                    window.location.href = "/";
+                    window.location.href = "/website/account";
 
                 } else {
 

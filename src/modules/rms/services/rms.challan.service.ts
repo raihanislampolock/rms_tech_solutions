@@ -254,364 +254,1000 @@ export class RmsChallanService {
     // }
 
     // ✅ GENERATE PDF
+    
+   
     public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer }> {
         try {
             const challan = await this.edit(id);
+        
             if (!challan) {
                 throw new Error("Challan not found");
             }
-
+        
             const items = challan.items || [];
             const pdfDoc = await PDFDocument.create();
-
-            // Load fonts
+        
+            // =====================================
+            // FONTS
+            // =====================================
             const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
             const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-
-            // Load layout branding images
-            const headerImage = await pdfDoc.embedPng(fs.readFileSync('src/public/dist/img/header.png'));
-            const footerImage = await pdfDoc.embedPng(fs.readFileSync('src/public/dist/img/footer.png'));
-            const signatureImage = await pdfDoc.embedPng(fs.readFileSync('src/public/dist/img/signature.png'));
-
-            // Page layout constants
-            const margin = 40;
+        
+            // =====================================
+            // BRANDING IMAGES
+            // =====================================
+            const headerImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/header.png")
+            );
+        
+            const footerImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/footer_my_number.png")
+            );
+        
+            const signatureImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/masud.png")
+            );
+        
+            const sealImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/sillrms.png")
+            );
+        
+            // =====================================
+            // PAGE CONFIGURATION
+            // =====================================
             const pageWidth = 595.28;
             const pageHeight = 841.89;
-            const BOTTOM_LIMIT = 120;
-            let yPosition = pageHeight - 130;
-
+        
+            const margin = 40;
+            const tableWidth = pageWidth - margin * 2;
+        
+            const HEADER_HEIGHT = 85;
+            const FOOTER_HEIGHT = 45;
+        
+            const BOTTOM_LIMIT = 165;
+            const SIGNATURE_RESERVED_HEIGHT = 130;
+        
+            const HEADER_START_Y = pageHeight - 125;
+        
+            let yPosition = HEADER_START_Y;
             let page = pdfDoc.addPage([pageWidth, pageHeight]);
-
+        
             // =====================================
-            // HELPERS
+            // BRAND COLORS
             // =====================================
-            const drawHeaderFooter = (p: any) => {
-                p.drawImage(headerImage, { x: 0, y: pageHeight - 100, width: pageWidth, height: 100 });
-                p.drawImage(footerImage, { x: 0, y: 0, width: pageWidth, height: 45 });
-            };
-
-            const addNewPage = () => {
-                page = pdfDoc.addPage([pageWidth, pageHeight]);
-                drawHeaderFooter(page);
-                yPosition = pageHeight - 130;
-                return page;
-            };
-
-            const cleanText = (text: any): string => {
-                return String(text || '')
-                    .replace(/&bull;/gi, '•')
-                    .replace(/&nbsp;/gi, ' ')
-                    .replace(/&amp;/gi, '&')
+            const brandDark = rgb(0.16, 0.08, 0.04);
+            const brandGold = rgb(1, 0.753, 0);
+            const brandGoldSoft = rgb(1, 0.973, 0.89);
+        
+            const textPrimary = rgb(0.12, 0.13, 0.16);
+            const textMuted = rgb(0.42, 0.45, 0.50);
+        
+            const borderColor = rgb(0.76, 0.78, 0.82);
+            const borderDark = rgb(0.32, 0.34, 0.38);
+        
+            const zebraBg = rgb(0.975, 0.98, 0.99);
+        
+            // =====================================
+            // TEXT HELPERS
+            // =====================================
+            const cleanText = (value: any): string => {
+                return String(value ?? "")
+                    .replace(/&bull;/gi, "•")
+                    .replace(/&nbsp;/gi, " ")
+                    .replace(/&amp;/gi, "&")
                     .replace(/&quot;/gi, '"')
                     .replace(/&#39;/gi, "'")
-                    .replace(/<br\s*\/?>/gi, '\n')
-                    .replace(/<\/p>/gi, '\n\n')
-                    .replace(/<p[^>]*>/gi, '')
-                    .replace(/<li[^>]*>/gi, '• ')
-                    .replace(/<\/li>/gi, '\n')
-                    .replace(/<\/?(ul|ol)[^>]*>/gi, '\n')
-                    .replace(/<[^>]+>/g, '')
-                    .replace(/\r\n/g, '\n')
-                    .replace(/\r/g, '\n')
-                    .replace(/\t/g, ' ')
-                    .replace(/[ \t]*\n[ \t]*/g, '\n')
-                    .replace(/[ ]{2,}/g, ' ')
-                    .replace(/\n{2,}/g, '\n\n')
-                    .replace(/[^\x20-\x7E\n•]/g, '')
+                    .replace(/<br\s*\/?>/gi, "\n")
+                    .replace(/<\/p>/gi, "\n\n")
+                    .replace(/<p[^>]*>/gi, "")
+                    .replace(/<li[^>]*>/gi, "• ")
+                    .replace(/<\/li>/gi, "\n")
+                    .replace(/<\/?(ul|ol)[^>]*>/gi, "\n")
+                    .replace(/<[^>]+>/g, "")
+                    .replace(/\r\n/g, "\n")
+                    .replace(/\r/g, "\n")
+                    .replace(/\t/g, " ")
+                    .replace(/[ \t]*\n[ \t]*/g, "\n")
+                    .replace(/[ ]{2,}/g, " ")
+                    .replace(/\n{2,}/g, "\n")
+                    .replace(/[^\x20-\x7E\n•]/g, "")
                     .trim();
             };
-
+        
             const wrapText = (
-                text: string,
+                value: string,
                 maxWidth: number,
                 pdfFont: any,
                 fontSize: number
             ): string[] => {
-                const safeText = cleanText(text);
+                const safeText = cleanText(value);
+            
                 if (!safeText) return [];
-
-                const words = safeText.split(/\s+/);
-                const lines: string[] = [];
-                let currentLine = '';
-
-                for (const word of words) {
-                    const testLine = currentLine.length === 0 ? word : `${currentLine} ${word}`;
-                    const testWidth = pdfFont.widthOfTextAtSize(testLine, fontSize);
-
-                    if (testWidth > maxWidth) {
-                        if (currentLine.trim()) {
-                            lines.push(currentLine.trim());
+            
+                const paragraphs = safeText.split("\n");
+                const result: string[] = [];
+            
+                for (const paragraph of paragraphs) {
+                    const words = paragraph.split(/\s+/).filter(Boolean);
+                    let currentLine = "";
+                
+                    for (const word of words) {
+                        const testLine = currentLine
+                            ? `${currentLine} ${word}`
+                            : word;
+                    
+                        const testWidth = pdfFont.widthOfTextAtSize(
+                            testLine,
+                            fontSize
+                        );
+                    
+                        if (testWidth > maxWidth && currentLine) {
+                            result.push(currentLine);
+                            currentLine = word;
+                        } else {
+                            currentLine = testLine;
                         }
-                        currentLine = word;
-                    } else {
-                        currentLine = testLine;
+                    }
+                
+                    if (currentLine) {
+                        result.push(currentLine);
                     }
                 }
-
-                if (currentLine.trim()) {
-                    lines.push(currentLine.trim());
-                }
-                return lines;
+            
+                return result;
             };
-
-            // Grid renderer mimicking the exact structured look of the quotation framework
-            const drawTableGrid = (y: number, h: number, columnWidths: number[]) => {
-                const tWidth = columnWidths.reduce((a, b) => a + b, 0);
+        
+            const drawCenteredText = (
+                text: string,
+                centerX: number,
+                y: number,
+                size: number,
+                pdfFont: any,
+                color: any
+            ) => {
+                const textWidth = pdfFont.widthOfTextAtSize(text, size);
+            
+                page.drawText(text, {
+                    x: centerX - textWidth / 2,
+                    y,
+                    size,
+                    font: pdfFont,
+                    color
+                });
+            };
+        
+            const drawRightAlignedText = (
+                text: string,
+                rightX: number,
+                y: number,
+                size: number,
+                pdfFont: any,
+                color: any
+            ) => {
+                const textWidth = pdfFont.widthOfTextAtSize(text, size);
+            
+                page.drawText(text, {
+                    x: rightX - textWidth,
+                    y,
+                    size,
+                    font: pdfFont,
+                    color
+                });
+            };
+        
+            // =====================================
+            // DESCRIPTION HELPERS
+            // =====================================
+            interface DescriptionLine {
+                label: string;
+                text: string;
+            }
+        
+            const extractBrand = (configuration: any): string => {
+                if (!configuration) return "";
+            
+                if (typeof configuration === "object") {
+                    const brand =
+                        configuration.brand ||
+                        configuration.Brand ||
+                        configuration.manufacturer ||
+                        configuration.Manufacturer;
+                
+                    if (brand) return cleanText(brand);
+                }
+            
+                const configText = typeof configuration === "string"
+                    ? configuration
+                    : JSON.stringify(configuration);
+            
+                const match = configText.match(
+                    /(?:^|[\n,;|{])\s*["']?(?:brand|manufacturer)["']?\s*[:=]\s*["']?([^"',;\n|}]+)/i
+                );
+            
+                return match ? cleanText(match[1]) : "";
+            };
+        
+            const buildDescriptionLines = (
+                item: any,
+                maxWidth: number,
+                fontSize: number
+            ): DescriptionLine[] => {
+            
+                const result: DescriptionLine[] = [];
+            
+                const configuration = item.itemConfigurations || "";
+                const brand = extractBrand(configuration);
+            
+                const model = cleanText(item.itemModel || "");
+            
+                const serialNumbers = Array.isArray(item.serialNumbers)
+                    ? item.serialNumbers
+                        .map((sn: any) => cleanText(sn))
+                        .filter(Boolean)
+                    : [];
+            
+                const warranty = cleanText(item.warranty || "");
+                const origin = cleanText(item.manufactureOrigin || "");
+            
+                // Remove brand from configuration to avoid duplication
+                let remainingConfiguration = "";
+            
+                if (configuration) {
+                    remainingConfiguration =
+                        typeof configuration === "string"
+                            ? configuration
+                            : JSON.stringify(configuration);
+                
+                    if (brand) {
+                        remainingConfiguration =
+                            remainingConfiguration.replace(
+                                /(?:^|[\n,;|{])\s*["']?(?:brand|manufacturer)["']?\s*[:=]\s*["']?[^"',;\n|}]+/i,
+                                ""
+                            );
+                    }
+                
+                    remainingConfiguration = cleanText(
+                        remainingConfiguration
+                    ).replace(/^[,;|\s]+|[,;|\s]+$/g, "");
+                }
+            
+                const fields = [
+                    { label: "Brand:", value: brand },
+                    { label: "Model:", value: model },
+                    {
+                        label: "Configuration:",
+                        value: remainingConfiguration
+                    },
+                    {
+                        label: "SN:",
+                        value: serialNumbers.join(" | ")
+                    },
+                    { label: "Warranty:", value: warranty },
+                    { label: "Origin:", value: origin }
+                ];
+            
+                const lineHeight = 13;
+            
+                for (const field of fields) {
+                    if (!field.value) continue;
+                
+                    const labelWidth = fontBold.widthOfTextAtSize(
+                        field.label,
+                        fontSize
+                    );
+                
+                    const firstWidth = maxWidth - labelWidth - 5;
+                
+                    const paragraphs = field.value.split("\n");
+                
+                    let isFirstLine = true;
+                
+                    for (const paragraph of paragraphs) {
+                        const words = paragraph.split(/\s+/).filter(Boolean);
+                        let currentLine = "";
+                    
+                        for (const word of words) {
+                            const availableWidth = isFirstLine
+                                ? firstWidth
+                                : maxWidth;
+                        
+                            const testLine = currentLine
+                                ? `${currentLine} ${word}`
+                                : word;
+                        
+                            const testWidth = font.widthOfTextAtSize(
+                                testLine,
+                                fontSize
+                            );
+                        
+                            if (testWidth > availableWidth && currentLine) {
+                                result.push({
+                                    label: isFirstLine ? field.label : "",
+                                    text: currentLine
+                                });
+                            
+                                isFirstLine = false;
+                                currentLine = word;
+                            } else {
+                                currentLine = testLine;
+                            }
+                        }
+                    
+                        if (currentLine) {
+                            result.push({
+                                label: isFirstLine ? field.label : "",
+                                text: currentLine
+                            });
+                        
+                            isFirstLine = false;
+                        }
+                    }
+                }
+            
+                return result;
+            };
+        
+            // =====================================
+            // HEADER AND FOOTER
+            // =====================================
+            const drawHeaderFooter = (targetPage: any) => {
+                targetPage.drawImage(headerImage, {
+                    x: 0,
+                    y: pageHeight - HEADER_HEIGHT,
+                    width: pageWidth,
+                    height: HEADER_HEIGHT
+                });
+            
+                targetPage.drawImage(footerImage, {
+                    x: 0,
+                    y: 0,
+                    width: pageWidth,
+                    height: FOOTER_HEIGHT
+                });
+            };
+        
+            const addNewPage = () => {
+                page = pdfDoc.addPage([pageWidth, pageHeight]);
+            
+                drawHeaderFooter(page);
+            
+                yPosition = HEADER_START_Y;
+            
+                return page;
+            };
+        
+            drawHeaderFooter(page);
+        
+            // =====================================
+            // TABLE CONFIGURATION
+            // =====================================
+            const cols = [55, 95, 275, 90];
+        
+            const colStarts = [
+                margin,
+                margin + cols[0],
+                margin + cols[0] + cols[1],
+                margin + cols[0] + cols[1] + cols[2]
+            ];
+        
+            const colCenters = cols.map(
+                (width, index) => colStarts[index] + width / 2
+            );
+        
+            // =====================================
+            // TABLE GRID
+            // =====================================
+            const drawTableGrid = (
+                topY: number,
+                rowHeight: number,
+                background?: any
+            ) => {
+                const bottomY = topY - rowHeight;
+            
                 page.drawRectangle({
                     x: margin,
-                    y: y - h + 10,
-                    width: tWidth,
-                    height: h,
-                    borderColor: rgb(0.6, 0.6, 0.6),
-                    borderWidth: 0.7
+                    y: bottomY,
+                    width: tableWidth,
+                    height: rowHeight,
+                    color: background,
+                    borderColor: rgb(0, 0, 0),
+                    borderWidth: 0.8
                 });
-
-                let currX = margin;
-                for (let i = 0; i < columnWidths.length - 1; i++) {
-                    currX += columnWidths[i];
+            
+                let currentX = margin;
+            
+                for (let i = 0; i < cols.length - 1; i++) {
+                    currentX += cols[i];
+                
                     page.drawLine({
-                        start: { x: currX, y: y + 10 },
-                        end: { x: currX, y: y - h + 10 },
-                        thickness: 0.5,
-                        color: rgb(0.75, 0.75, 0.75)
+                        start: { x: currentX, y: topY },
+                        end: { x: currentX, y: bottomY },
+                        thickness: 0.8,
+                        color: rgb(0, 0, 0)
                     });
                 }
             };
-
-            // Initialize branding on Page 1
-            drawHeaderFooter(page);
-
+        
             // =====================================
-            // CHALLAN METADATA HEADER (FIXED LAPOVER)
+            // TABLE HEADER
             // =====================================
-            // =====================================
-            // CHALLAN METADATA HEADER (CLEAN SIDE-BY-SIDE GRID)
-            // =====================================
-            page.drawText("DELIVERY CHALLAN", { x: 210, y: yPosition, size: 18, font: fontBold });
-            yPosition -= 35;
-
-            // --- Row 1: Challan No (Left) & Date (Right) ---
-            page.drawText(`Challan No: ${challan.challanNumber}`, { x: margin, y: yPosition, size: 11, font: fontBold });
-
-            const createdDate = challan.created_at ? new Date(challan.created_at) : new Date();
-            const dateStr = `Date: ${createdDate.toLocaleDateString('en-GB')}`;
-            const dateWidth = font.widthOfTextAtSize(dateStr, 11);
-            page.drawText(dateStr, { x: pageWidth - margin - dateWidth, y: yPosition, size: 11, font });
-
-            yPosition -= 20; // Step down to next row
-
-            // Let's print Status on the right first so it stays locked parallel to the company line
-            page.drawText(`Status: ${challan.challanStatus || 'N/A'}`, { x: 475, y: yPosition, size: 10, font });
-
-            // Wrap Company Name safely on the left (Max width set to 320 to completely prevent crossing the right side)
-            const cleanCompanyName = String(challan.companyName || '').replace(/[^\x20-\x7E]/g, '');
-            const wrappedCompany = wrapText(`Company Name: ${cleanCompanyName}`, 320, fontBold, 11);
-
-            let companyY = yPosition;
-            wrappedCompany.forEach(line => {
-                page.drawText(line, { x: margin, y: companyY, size: 11, font: fontBold });
-                companyY -= 14;
-            });
-
-            // Dynamically calculate where the company lines ended
-            const companyHeightDropped = yPosition - companyY;
-            yPosition -= Math.max(companyHeightDropped, 18);
-
-            // --- Row 3: Email (Sits cleanly right under the company block) ---
-            page.drawText(`Email: ${challan.companyEmail || 'N/A'}`, { x: margin, y: yPosition, size: 10, font });
-
-            yPosition -= 35; // Final gap before table header starts
-
-            // =====================================
-            // TABLE MATRIX PROPERTIES
-            // =====================================
-            // Metric splits total available width cleanly (515pt total canvas area)
-            const cols = [30, 155, 95, 95, 50, 90];
-            const colPositions = [
-                margin,
-                margin + 30,
-                margin + 185,
-                margin + 280,
-                margin + 375,
-                margin + 425
-            ];
-
-            const drawHeader = (y: number) => {
-                // Header background accent box
+            const drawTableHeader = (topY: number) => {
+                const headerHeight = 25;
+                const bottomY = topY - headerHeight;
+            
                 page.drawRectangle({
                     x: margin,
-                    y: y - 12,
-                    width: pageWidth - (margin * 2),
-                    height: 22,
-                    color: rgb(0.94, 0.94, 0.94)
+                    y: bottomY,
+                    width: tableWidth,
+                    height: headerHeight,
+                    color: brandGold,
+                    borderColor: rgb(0, 0, 0),
+                    borderWidth: 0.8
                 });
-                drawTableGrid(y, 22, cols);
-
-                page.drawText('SL', { x: colPositions[0] + 6, y: y - 2, size: 10, font: fontBold });
-                page.drawText('Item Description', { x: colPositions[1] + 5, y: y - 2, size: 10, font: fontBold });
-                page.drawText('Type', { x: colPositions[2] + 5, y: y - 2, size: 10, font: fontBold });
-                page.drawText('Model', { x: colPositions[3] + 5, y: y - 2, size: 10, font: fontBold });
-                page.drawText('Qty', { x: colPositions[4] + 8, y: y - 2, size: 10, font: fontBold });
-                page.drawText('Remarks', { x: colPositions[5] + 5, y: y - 2, size: 10, font: fontBold });
+            
+                let currentX = margin;
+            
+                for (let i = 0; i < cols.length - 1; i++) {
+                    currentX += cols[i];
+                
+                    page.drawLine({
+                        start: { x: currentX, y: topY },
+                        end: { x: currentX, y: bottomY },
+                        thickness: 0.8,
+                        color: rgb(0, 0, 0)
+                    });
+                }
+            
+                const headerTextY = bottomY + (headerHeight - 10) / 2 + 1;
+            
+                const headers = [
+                    "SL.No",
+                    "Item",
+                    "Description",
+                    "Quantity"
+                ];
+            
+                headers.forEach((header, index) => {
+                    drawCenteredText(
+                        header,
+                        colCenters[index],
+                        headerTextY,
+                        10,
+                        fontBold,
+                        rgb(0, 0, 0)
+                    );
+                });
             };
-
-            drawHeader(yPosition);
-            yPosition -= 22;
-
+        
             // =====================================
-            // RENDER ITEMS LOOP
+            // CHALLAN TITLE
+            // =====================================
+            drawCenteredText(
+                "DELIVERY CHALLAN",
+                pageWidth / 2,
+                yPosition,
+                17,
+                fontBold,
+                brandDark
+            );
+        
+            yPosition -= 35;
+        
+            // =====================================
+            // CHALLAN INFORMATION BOX
+            // =====================================
+            const infoBoxHeight = 88;
+            const infoBoxTop = yPosition;
+            const infoBoxBottom = infoBoxTop - infoBoxHeight;
+        
+            page.drawRectangle({
+                x: margin,
+                y: infoBoxBottom,
+                width: tableWidth,
+                height: infoBoxHeight,
+                color: zebraBg,
+                borderColor,
+                borderWidth: 0.8
+            });
+        
+            const infoLeftX = margin + 12;
+            const infoRightX = margin + 270;
+        
+            const infoRow1Y = infoBoxTop - 23;
+            const infoRow2Y = infoBoxTop - 46;
+            const infoRow3Y = infoBoxTop - 69;
+        
+            const createdDate = challan.created_at
+                ? new Date(challan.created_at)
+                : new Date();
+        
+            const dateStr = createdDate.toLocaleDateString("en-GB");
+        
+            const drawMeta = (
+                label: string,
+                value: string,
+                x: number,
+                y: number,
+                maxWidth: number
+            ) => {
+                page.drawText(label, {
+                    x,
+                    y,
+                    size: 9,
+                    font: fontBold,
+                    color: brandDark
+                });
+            
+                const labelWidth = fontBold.widthOfTextAtSize(label, 9);
+            
+                const valueLines = wrapText(
+                    value || "N/A",
+                    maxWidth - labelWidth - 5,
+                    font,
+                    9
+                );
+            
+                if (valueLines.length > 0) {
+                    page.drawText(valueLines[0], {
+                        x: x + labelWidth + 5,
+                        y,
+                        size: 9,
+                        font,
+                        color: textPrimary
+                    });
+                }
+            };
+        
+            drawMeta(
+                "Challan No:",
+                cleanText(challan.challanNumber || "N/A"),
+                infoLeftX,
+                infoRow1Y,
+                245
+            );
+        
+            drawMeta(
+                "Date:",
+                dateStr,
+                infoLeftX,
+                infoRow2Y,
+                245
+            );
+        
+            drawMeta(
+                "Company Name:",
+                cleanText(challan.companyName || "N/A"),
+                infoLeftX,
+                infoRow3Y,
+                245
+            );
+        
+            drawMeta(
+                "Status:",
+                cleanText(challan.challanStatus || "N/A"),
+                infoRightX,
+                infoRow1Y,
+                240
+            );
+        
+            drawMeta(
+                "Email:",
+                cleanText(challan.companyEmail || "N/A"),
+                infoRightX,
+                infoRow2Y,
+                240
+            );
+        
+            yPosition = infoBoxBottom - 28;
+        
+            // =====================================
+            // ITEM TABLE HEADER
+            // =====================================
+            drawTableHeader(yPosition);
+            yPosition -= 25;
+        
+            // =====================================
+            // RENDER ITEMS
             // =====================================
             for (let i = 0; i < items.length; i++) {
+            
                 const item = items[i];
-
-                const itemLines = wrapText(
-                    [item.itemName, item.warranty ? `Warranty: ${item.warranty}` : ""].filter(Boolean).join(" | "),
+            
+                // Description
+                const descriptionLines = buildDescriptionLines(
+                    item,
+                    cols[2] - 14,
+                    9
+                );
+            
+                // Item name
+                const itemNameLines = wrapText(
+                    cleanText(item.itemName || "N/A"),
                     cols[1] - 10,
                     font,
                     9
                 );
-                const typeLines = wrapText(item.itemType || '', cols[2] - 10, font, 9);
-                const modelLines = wrapText(item.itemModel || '', cols[3] - 10, font, 9);
-                const noteLines = wrapText(item.notes || '', cols[5] - 10, font, 9);
-
-                const maxLines = Math.max(itemLines.length, typeLines.length, modelLines.length, noteLines.length, 1);
-                const rowHeight = Math.max(maxLines * 13 + 10, 28);
-
-                // Dynamically evaluate bound break calculations
+            
+                // Dynamic row height
+                const lineHeight = 13;
+            
+                const maxLines = Math.max(
+                    descriptionLines.length,
+                    itemNameLines.length,
+                    1
+                );
+            
+                const rowHeight = Math.max(
+                    maxLines * lineHeight + 16,
+                    35
+                );
+            
+                // Page break check
                 if (yPosition - rowHeight < BOTTOM_LIMIT) {
                     addNewPage();
-                    drawHeader(yPosition);
-                    yPosition -= 22;
+                    drawTableHeader(yPosition);
+                    yPosition -= 25;
                 }
-
-                drawTableGrid(yPosition, rowHeight, cols);
-
-                // Column 1: SL
-                page.drawText(String(i + 1), { x: colPositions[0] + 8, y: yPosition - 4, size: 9, font });
-
-                // Column 2: Item Description
-                let currY = yPosition - 4;
-                itemLines.forEach(l => {
-                    page.drawText(l, { x: colPositions[1] + 5, y: currY, size: 9, font });
-                    currY -= 12;
+            
+                const rowTopY = yPosition;
+                const rowBottomY = rowTopY - rowHeight;
+            
+                const rowBackground = i % 2 === 0
+                    ? undefined
+                    : zebraBg;
+            
+                drawTableGrid(
+                    rowTopY,
+                    rowHeight,
+                    rowBackground
+                );
+            
+                // =================================
+                // SL.NO - VERTICAL CENTER
+                // =================================
+                const centerTextY =
+                    rowBottomY + (rowHeight - 9) / 2 + 1;
+            
+                const serialText = String(i + 1).padStart(2, "0");
+            
+                drawCenteredText(
+                    serialText,
+                    colCenters[0],
+                    centerTextY,
+                    9,
+                    font,
+                    textPrimary
+                );
+            
+                // =================================
+                // ITEM - HORIZONTAL AND VERTICAL CENTER
+                // =================================
+                const itemBlockHeight =
+                    itemNameLines.length * lineHeight;
+            
+                const itemStartY =
+                    rowBottomY +
+                    (rowHeight - itemBlockHeight) / 2 +
+                    (itemNameLines.length - 1) * lineHeight +
+                    2;
+            
+                itemNameLines.forEach((line, index) => {
+                    drawCenteredText(
+                        line,
+                        colCenters[1],
+                        itemStartY - index * lineHeight,
+                        9,
+                        font,
+                        textPrimary
+                    );
                 });
-
-                // Column 3: Type
-                currY = yPosition - 4;
-                typeLines.forEach(l => {
-                    page.drawText(l, { x: colPositions[2] + 5, y: currY, size: 9, font });
-                    currY -= 12;
+            
+                // =================================
+                // DESCRIPTION - VERTICAL CENTER
+                // HORIZONTAL LEFT ALIGN
+                // =================================
+                const descriptionBlockHeight =
+                    descriptionLines.length * lineHeight;
+            
+                const descriptionStartY =
+                    rowBottomY +
+                    (rowHeight - descriptionBlockHeight) / 2 +
+                    (descriptionLines.length - 1) * lineHeight +
+                    2;
+            
+                descriptionLines.forEach((line, index) => {
+                
+                    const currentY =
+                        descriptionStartY - index * lineHeight;
+                
+                    const descriptionX = colStarts[2] + 7;
+                
+                    if (line.label) {
+                    
+                        // Bold label
+                        page.drawText(line.label, {
+                            x: descriptionX,
+                            y: currentY,
+                            size: 9,
+                            font: fontBold,
+                            color: textPrimary
+                        });
+                    
+                        // Regular value
+                        const labelWidth = fontBold.widthOfTextAtSize(
+                            line.label,
+                            9
+                        );
+                    
+                        page.drawText(line.text, {
+                            x: descriptionX + labelWidth + 5,
+                            y: currentY,
+                            size: 9,
+                            font,
+                            color: textPrimary
+                        });
+                    
+                    } else {
+                    
+                        // Continuation line
+                        page.drawText(line.text, {
+                            x: descriptionX,
+                            y: currentY,
+                            size: 9,
+                            font,
+                            color: textPrimary
+                        });
+                    }
                 });
-
-                // Column 4: Model
-                currY = yPosition - 4;
-                modelLines.forEach(l => {
-                    page.drawText(l, { x: colPositions[3] + 5, y: currY, size: 9, font });
-                    currY -= 12;
-                });
-
-                // Column 5: Qty
-                page.drawText(String(item.deliveredQuantity || 0), { x: colPositions[4] + 12, y: yPosition - 4, size: 9, font });
-
-                // Column 6: Remarks
-                currY = yPosition - 4;
-                noteLines.forEach(l => {
-                    page.drawText(l, { x: colPositions[5] + 5, y: currY, size: 9, font });
-                    currY -= 12;
-                });
-
-                yPosition -= rowHeight;
+            
+                // =================================
+                // QUANTITY - HORIZONTAL AND VERTICAL CENTER
+                // =================================
+                const quantity = Number(
+                    item.deliveredQuantity || 0
+                );
+            
+                const quantityText =
+                    `${String(quantity).padStart(2, "0")} Pcs`;
+            
+                drawCenteredText(
+                    quantityText,
+                    colCenters[3],
+                    centerTextY,
+                    9,
+                    font,
+                    textPrimary
+                );
+            
+                yPosition = rowBottomY;
             }
-
+        
             // =====================================
-            // TAIL NOTE BLOCK SAFETY ELEVATION CHECK
+            // REMARKS SECTION
             // =====================================
-            const wrappedChallanNotes = wrapText(challan.notes || 'N/A', pageWidth - (margin * 2), font, 9);
-
-            // Dynamic estimate: Remarks title/lines (40) + Signatures block (80) + Padding layout space (40)
-            const finalBlockEstimate = 160 + (wrappedChallanNotes.length * 12);
-
-            if (yPosition - finalBlockEstimate < BOTTOM_LIMIT) {
+            const challanNotes = cleanText(
+                challan.notes || "N/A"
+            );
+        
+            const wrappedChallanNotes = wrapText(
+                challanNotes,
+                tableWidth - 15,
+                font,
+                9
+            );
+        
+            const remarksHeight =
+                35 + Math.max(wrappedChallanNotes.length, 1) * 13;
+        
+            if (
+                yPosition - remarksHeight - SIGNATURE_RESERVED_HEIGHT <
+                BOTTOM_LIMIT
+            ) {
                 addNewPage();
             }
-
-            // =====================================
-            // RENDERING REMARKS
-            // =====================================
+        
             yPosition -= 25;
-            page.drawText("Remarks:", { x: margin, y: yPosition, size: 11, font: fontBold });
-            yPosition -= 16;
-
-            wrappedChallanNotes.forEach(line => {
-                page.drawText(line, { x: margin, y: yPosition, size: 9, font });
-                yPosition -= 12;
-            });
-
-            // =====================================
-            // TRIPLE SIGNATURE MATRICES (CORRECTED)
-            // =====================================
-            const signatureY = 100;
-            const lineLength = 110; // Length of each individual signature line
-
-            // 1. Render the Individual Signature Lines above the text labels
-            // Left Line (Prepared By)
-            page.drawLine({
-                start: { x: margin, y: signatureY + 20 },
-                end: { x: margin + lineLength, y: signatureY + 20 },
-                thickness: 0.8,
-                color: rgb(0.5, 0.5, 0.5)
-            });
-
-            // Center Line (Received By)
-            page.drawLine({
-                start: { x: 240, y: signatureY + 20 },
-                end: { x: 240 + lineLength, y: signatureY + 20 },
-                thickness: 0.8,
-                color: rgb(0.5, 0.5, 0.5)
-            });
-
-            // Right Line (Authorized Signature)
-            page.drawLine({
-                start: { x: 415, y: signatureY + 20 },
-                end: { x: 415 + lineLength, y: signatureY + 20 },
-                thickness: 0.8,
-                color: rgb(0.5, 0.5, 0.5)
-            });
-
-
-            // 2. Render Signature Content (Names / Images) above the lines
-            // Dynamic Creator Name for Prepared By
-            const creatorName = challan.username || "System Generated";
-            page.drawText(creatorName, {
-                x: margin + 5,
-                y: signatureY + 26,
+        
+            // Remarks title
+            page.drawText("Remarks:", {
+                x: margin,
+                y: yPosition,
                 size: 10,
-                font
+                font: fontBold,
+                color: brandDark
             });
-
-            // Authorized Signature Image on the far right
-            // Lowering y slightly so the image sits elegantly right on top of the line
+        
+            yPosition -= 17;
+        
+            if (wrappedChallanNotes.length === 0) {
+                page.drawText("N/A", {
+                    x: margin,
+                    y: yPosition,
+                    size: 9,
+                    font,
+                    color: textPrimary
+                });
+            
+                yPosition -= 13;
+            
+            } else {
+            
+                wrappedChallanNotes.forEach(line => {
+                
+                    page.drawText(line, {
+                        x: margin,
+                        y: yPosition,
+                        size: 9,
+                        font,
+                        color: textPrimary
+                    });
+                
+                    yPosition -= 13;
+                });
+            }
+        
+            // =====================================
+            // SIGNATURE SECTION
+            // =====================================
+            const signatureY = 105;
+        
+            // =====================================
+            // PREPARED BY
+            // =====================================
+            const preparedX = margin;
+            const preparedWidth = 115;
+        
+            page.drawLine({
+                start: {
+                    x: preparedX,
+                    y: signatureY + 20
+                },
+                end: {
+                    x: preparedX + preparedWidth,
+                    y: signatureY + 20
+                },
+                thickness: 0.8,
+                color: borderDark
+            });
+        
+            const creatorName = cleanText(
+                challan.username || "System Generated"
+            );
+        
+            page.drawText(creatorName, {
+                x: preparedX + 3,
+                y: signatureY + 26,
+                size: 9,
+                font,
+                color: textPrimary
+            });
+        
+            page.drawText("Prepared By", {
+                x: preparedX,
+                y: signatureY,
+                size: 9,
+                font: fontBold,
+                color: brandDark
+            });
+        
+            // =====================================
+            // RECEIVED BY
+            // =====================================
+            const receivedX = 240;
+            const receivedWidth = 110;
+        
+            page.drawLine({
+                start: {
+                    x: receivedX,
+                    y: signatureY + 20
+                },
+                end: {
+                    x: receivedX + receivedWidth,
+                    y: signatureY + 20
+                },
+                thickness: 0.8,
+                color: borderDark
+            });
+        
+            page.drawText("Received By", {
+                x: receivedX,
+                y: signatureY,
+                size: 9,
+                font: fontBold,
+                color: brandDark
+            });
+        
+            // =====================================
+            // AUTHORIZED SIGNATURE
+            // =====================================
+            const authorizedX = 400;
+            const authorizedWidth = 155;
+        
             page.drawImage(signatureImage, {
-                x: 415 + 5,
+                x: authorizedX + 5,
                 y: signatureY + 22,
-                width: 80,
-                height: 35
+                width: 75,
+                height: 30
             });
-
-
-            // 3. Render the bottom structural Title Labels
-            page.drawText("Prepared By", { x: margin, y: signatureY, size: 10, font: fontBold });
-            page.drawText("Received By", { x: 240, y: signatureY, size: 10, font: fontBold });
-            page.drawText("Authorized Signature", { x: 415, y: signatureY, size: 10, font: fontBold });
-
+        
+            const sealDimensions = sealImage.scaleToFit(42, 42);
+        
+            page.drawImage(sealImage, {
+                x: authorizedX + 88,
+                y: signatureY + 17,
+                width: sealDimensions.width,
+                height: sealDimensions.height
+            });
+        
+            page.drawLine({
+                start: {
+                    x: authorizedX,
+                    y: signatureY + 20
+                },
+                end: {
+                    x: authorizedX + authorizedWidth,
+                    y: signatureY + 20
+                },
+                thickness: 0.8,
+                color: borderDark
+            });
+        
+            page.drawText("Authorized Signature", {
+                x: authorizedX,
+                y: signatureY,
+                size: 9,
+                font: fontBold,
+                color: brandDark
+            });
+        
+            // =====================================
+            // PAGE NUMBERS
+            // =====================================
+            const pages = pdfDoc.getPages();
+            const totalPages = pages.length;
+        
+            pages.forEach((currentPage, index) => {
+            
+                const pageNumberText =
+                    `Page ${index + 1} of ${totalPages}`;
+            
+                const textWidth = font.widthOfTextAtSize(
+                    pageNumberText,
+                    8
+                );
+            
+                currentPage.drawText(pageNumberText, {
+                    x: (pageWidth - textWidth) / 2,
+                    y: FOOTER_HEIGHT + 8,
+                    size: 8,
+                    font,
+                    color: textMuted
+                });
+            });
+        
+            // =====================================
+            // GENERATE PDF
+            // =====================================
             const pdfBytes = await pdfDoc.save();
-            return { pdfBuffer: Buffer.from(pdfBytes) };
-
+        
+            return {
+                pdfBuffer: Buffer.from(pdfBytes)
+            };
+        
         } catch (error: any) {
-            console.error("PDF Challan Generation Error:", error);
-            throw new Error(`Failed to generate Challan PDF: ${error.message}`);
+        
+            console.error(
+                "PDF Challan Generation Error:",
+                error
+            );
+        
+            throw new Error(
+                `Failed to generate Challan PDF: ${error.message}`
+            );
         }
     }
+
+
 
     // Helper method to get items with details
     private async getItemsWithDetails(items: IRmsChallanItem[]): Promise<any[]> {

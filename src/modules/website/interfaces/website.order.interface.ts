@@ -9,6 +9,8 @@ export interface IWebsiteOrderRepository {
 
     trackOrder(orderNumber: string, phone: string): Promise<any>;
 
+    getCustomerOrders(customerId: number): Promise<IWebsiteOrder[]>;
+
 }
 
 export interface IWebsiteOrderRepository {

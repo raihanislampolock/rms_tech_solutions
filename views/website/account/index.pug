@@ -1,0 +1,57 @@
+extends ../layouts/main
+
+block content
+
+    section.store-page
+
+        .container.py-5
+
+            .page-heading
+                span.eyebrow
+                    i.fa-solid.fa-circle-user.me-1
+                    | Customer Portal
+                h1.mt-2 Welcome, #{customer.customerName}
+                p View your account and keep track of your RMS Tech Solutions orders.
+
+            .store-panel
+                .store-panel-header
+                    h2.mb-1 Your Order History
+                    p.mb-0.mt-1.text-muted.small Orders placed using your customer account.
+
+                .store-panel-body
+                    if orders && orders.length
+                        .table-responsive
+                            table.table.align-middle
+                                thead
+                                    tr
+                                        th Order
+                                        th Date
+                                        th Items
+                                        th Status
+                                        th.text-end Total
+                                        th
+                                tbody
+                                    each order in orders
+                                        tr
+                                            td
+                                                strong= order.orderNumber
+                                            td= new Date(order.createdAt).toLocaleDateString("en-BD")
+                                            td
+                                                if order.items && order.items.length
+                                                    each item, index in order.items
+                                                        if index
+                                                            | , 
+                                                        | #{item.itemName} × #{item.quantity}
+                                                else
+                                                    | —
+                                            td
+                                                span.badge.bg-secondary= order.status
+                                            td.text-end ৳ #{Number(order.grandTotal).toLocaleString("en-BD")}
+                                            td.text-end
+                                                a.btn.btn-sm.btn-tech-outline(href=`/website/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}`) Track
+                    else
+                        .text-center.py-4
+                            i.fa-solid.fa-box-open.fs-2.text-cyan
+                            h3.mt-3 No orders yet
+                            p.text-muted Your orders will appear here after you place them while signed in.
+                            a.btn.btn-tech-primary.mt-2(href="/website/products") Browse Products

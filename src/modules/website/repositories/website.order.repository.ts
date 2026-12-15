@@ -53,6 +53,51 @@ implements IWebsiteOrderRepository {
 
     }
 
+    public async getCustomerOrders(customerId: number): Promise<IWebsiteOrder[]> {
+
+        try {
+
+            return await AppDataSource.query(
+                `
+                SELECT
+                    wo.id,
+                    wo."orderNumber",
+                    wo."customerName",
+                    wo.email,
+                    wo.phone,
+                    wo."grandTotal",
+                    wo.status,
+                    wo."createdAt",
+                    COALESCE(
+                        json_agg(
+                            json_build_object(
+                                'itemName', woi."itemName",
+                                'quantity', woi.quantity,
+                                'price', woi.price,
+                                'total', woi.total
+                            )
+                        ) FILTER (WHERE woi.id IS NOT NULL),
+                        '[]'::json
+                    ) AS items
+                FROM website_order wo
+                LEFT JOIN website_order_items woi
+                    ON woi."orderId" = wo.id
+                WHERE wo."customerId" = $1
+                GROUP BY wo.id
+                ORDER BY wo."createdAt" DESC
+                `,
+                [customerId]
+            );
+
+        } catch (error) {
+
+            console.error("Error fetching customer website orders:", error);
+            throw new Error("Failed to fetch customer order history.");
+
+        }
+
+    }
+
     private async generateOrderNumber(
         manager: any
     ): Promise<string> {
@@ -499,6 +544,26 @@ implements IWebsiteOrderRepository {
         manager: any,
         customer: any
     ): Promise<number> {
+
+        if (customer.customerId) {
+
+            const accountCustomer = await manager.query(
+                `
+                SELECT id
+                FROM website_customers
+                WHERE id = $1 AND status = 'Active'
+                LIMIT 1
+                `,
+                [customer.customerId]
+            );
+
+            if (!accountCustomer.length) {
+                throw new Error("The customer account is no longer active.");
+            }
+
+            return accountCustomer[0].id;
+
+        }
 
         // Check if customer already exists
         const existing =

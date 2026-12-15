@@ -122,8 +122,14 @@ const erpPageRoots = [
 app.getExpressApp().use((req, resp, next) => {
     const requestPath = req.path;
 
-    if (requestPath === "/website") {
-        return resp.redirect(302, `/${req.originalUrl.slice(requestPath.length)}`);
+    if (requestPath === "/website" || requestPath === "/website/") {
+        req.url = `/${req.url.slice(requestPath.length).replace(/^\/+/, "")}`;
+        return next();
+    }
+
+    if (requestPath === "/") {
+        resp.locals.errorMessage = "The page you are looking for does not exist.";
+        return resp.status(404).render("404page");
     }
 
     if (requestPath === "/erp" || requestPath === "/erp/") {

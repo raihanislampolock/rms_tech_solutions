@@ -53,7 +53,7 @@ export class WebsiteAuthController extends Controller {
     ) {
 
         if (resp.locals.websiteCustomer) {
-            return resp.redirect("/");
+            return resp.redirect("/website/account");
         }
 
         return resp.view(
@@ -79,18 +79,13 @@ export class WebsiteAuthController extends Controller {
 
         try {
 
-            const customer =
-                await this.websiteAuthService.register(
-                    req.body
-                );
+            await this.websiteAuthService.register(req.body);
 
             return resp.json({
 
                 status: true,
 
                 message: "Registration successful.",
-
-                data: customer
 
             });
 
@@ -131,6 +126,7 @@ export class WebsiteAuthController extends Controller {
 
             resp.cookie("website_token", login.token, {
                 httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
                 sameSite: "lax",
                 path: "/",
                 maxAge: 24 * 60 * 60 * 1000
@@ -170,7 +166,12 @@ export class WebsiteAuthController extends Controller {
         resp: HttpResponse
     ) {
 
-        resp.clearCookie("website_token", { path: "/" });
+        resp.clearCookie("website_token", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/"
+        });
 
         return resp.redirect("/");
 

@@ -331,6 +331,7 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 itemName: r.itemName,
                 itemType: r.itemType,
                 itemModel: r.itemModel,
+                manufactureOrigin: r.manufactureOrigin,
                 warranty: r.warranty || "",
                 availableStock: Number(r.availableStock || 0),
                 itemConfigurations: r.itemConfigurations,
