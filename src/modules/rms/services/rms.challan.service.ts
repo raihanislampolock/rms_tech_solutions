@@ -256,77 +256,74 @@ export class RmsChallanService {
     // ✅ GENERATE PDF
     
    
-    public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer }> {
+public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer }> {
         try {
             const challan = await this.edit(id);
-        
+
             if (!challan) {
                 throw new Error("Challan not found");
             }
-        
+
             const items = challan.items || [];
             const pdfDoc = await PDFDocument.create();
-        
+
             // =====================================
             // FONTS
             // =====================================
             const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
             const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        
+
             // =====================================
             // BRANDING IMAGES
             // =====================================
             const headerImage = await pdfDoc.embedPng(
                 fs.readFileSync("src/public/dist/img/header.png")
             );
-        
+
             const footerImage = await pdfDoc.embedPng(
                 fs.readFileSync("src/public/dist/img/footer_my_number.png")
             );
-        
+
             const signatureImage = await pdfDoc.embedPng(
                 fs.readFileSync("src/public/dist/img/masud.png")
             );
-        
+
             const sealImage = await pdfDoc.embedPng(
                 fs.readFileSync("src/public/dist/img/sillrms.png")
             );
-        
+
             // =====================================
             // PAGE CONFIGURATION
             // =====================================
             const pageWidth = 595.28;
             const pageHeight = 841.89;
-        
+
             const margin = 40;
             const tableWidth = pageWidth - margin * 2;
-        
+
             const HEADER_HEIGHT = 85;
             const FOOTER_HEIGHT = 45;
-        
+
             const BOTTOM_LIMIT = 165;
             const SIGNATURE_RESERVED_HEIGHT = 130;
-        
+
             const HEADER_START_Y = pageHeight - 125;
-        
+
             let yPosition = HEADER_START_Y;
             let page = pdfDoc.addPage([pageWidth, pageHeight]);
-        
+
             // =====================================
             // BRAND COLORS
             // =====================================
             const brandDark = rgb(0.16, 0.08, 0.04);
             const brandGold = rgb(1, 0.753, 0);
-            const brandGoldSoft = rgb(1, 0.973, 0.89);
-        
+
             const textPrimary = rgb(0.12, 0.13, 0.16);
             const textMuted = rgb(0.42, 0.45, 0.50);
-        
             const borderColor = rgb(0.76, 0.78, 0.82);
             const borderDark = rgb(0.32, 0.34, 0.38);
-        
             const zebraBg = rgb(0.975, 0.98, 0.99);
-        
+
             // =====================================
             // TEXT HELPERS
             // =====================================
@@ -353,7 +350,7 @@ export class RmsChallanService {
                     .replace(/[^\x20-\x7E\n•]/g, "")
                     .trim();
             };
-        
+
             const wrapText = (
                 value: string,
                 maxWidth: number,
@@ -361,26 +358,25 @@ export class RmsChallanService {
                 fontSize: number
             ): string[] => {
                 const safeText = cleanText(value);
-            
                 if (!safeText) return [];
-            
+
                 const paragraphs = safeText.split("\n");
                 const result: string[] = [];
-            
+
                 for (const paragraph of paragraphs) {
                     const words = paragraph.split(/\s+/).filter(Boolean);
                     let currentLine = "";
-                
+
                     for (const word of words) {
                         const testLine = currentLine
                             ? `${currentLine} ${word}`
                             : word;
-                    
+
                         const testWidth = pdfFont.widthOfTextAtSize(
                             testLine,
                             fontSize
                         );
-                    
+
                         if (testWidth > maxWidth && currentLine) {
                             result.push(currentLine);
                             currentLine = word;
@@ -388,15 +384,15 @@ export class RmsChallanService {
                             currentLine = testLine;
                         }
                     }
-                
+
                     if (currentLine) {
                         result.push(currentLine);
                     }
                 }
-            
+
                 return result;
             };
-        
+
             const drawCenteredText = (
                 text: string,
                 centerX: number,
@@ -406,7 +402,6 @@ export class RmsChallanService {
                 color: any
             ) => {
                 const textWidth = pdfFont.widthOfTextAtSize(text, size);
-            
                 page.drawText(text, {
                     x: centerX - textWidth / 2,
                     y,
@@ -415,26 +410,7 @@ export class RmsChallanService {
                     color
                 });
             };
-        
-            const drawRightAlignedText = (
-                text: string,
-                rightX: number,
-                y: number,
-                size: number,
-                pdfFont: any,
-                color: any
-            ) => {
-                const textWidth = pdfFont.widthOfTextAtSize(text, size);
-            
-                page.drawText(text, {
-                    x: rightX - textWidth,
-                    y,
-                    size,
-                    font: pdfFont,
-                    color
-                });
-            };
-        
+
             // =====================================
             // DESCRIPTION HELPERS
             // =====================================
@@ -442,151 +418,95 @@ export class RmsChallanService {
                 label: string;
                 text: string;
             }
-        
-            const extractBrand = (configuration: any): string => {
-                if (!configuration) return "";
-            
-                if (typeof configuration === "object") {
-                    const brand =
-                        configuration.brand ||
-                        configuration.Brand ||
-                        configuration.manufacturer ||
-                        configuration.Manufacturer;
-                
-                    if (brand) return cleanText(brand);
-                }
-            
-                const configText = typeof configuration === "string"
-                    ? configuration
-                    : JSON.stringify(configuration);
-            
-                const match = configText.match(
-                    /(?:^|[\n,;|{])\s*["']?(?:brand|manufacturer)["']?\s*[:=]\s*["']?([^"',;\n|}]+)/i
-                );
-            
-                return match ? cleanText(match[1]) : "";
+
+            const buildSerialNumbers = (item: any): string[] => {
+                return Array.isArray(item.serialNumbers)
+                    ? item.serialNumbers
+                        .map((serialNumber: unknown) => cleanText(serialNumber))
+                        .filter(Boolean)
+                    : [];
             };
-        
+
             const buildDescriptionLines = (
                 item: any,
+                qty: number,
                 maxWidth: number,
                 fontSize: number
             ): DescriptionLine[] => {
-            
                 const result: DescriptionLine[] = [];
-            
-                const configuration = item.itemConfigurations || "";
-                const brand = extractBrand(configuration);
-            
+
+                const brand = cleanText(item.itemName || "");
                 const model = cleanText(item.itemModel || "");
-            
-                const serialNumbers = Array.isArray(item.serialNumbers)
-                    ? item.serialNumbers
-                        .map((sn: any) => cleanText(sn))
-                        .filter(Boolean)
-                    : [];
-            
-                const warranty = cleanText(item.warranty || "");
                 const origin = cleanText(item.manufactureOrigin || "");
-            
-                // Remove brand from configuration to avoid duplication
-                let remainingConfiguration = "";
-            
-                if (configuration) {
-                    remainingConfiguration =
-                        typeof configuration === "string"
-                            ? configuration
-                            : JSON.stringify(configuration);
-                
-                    if (brand) {
-                        remainingConfiguration =
-                            remainingConfiguration.replace(
-                                /(?:^|[\n,;|{])\s*["']?(?:brand|manufacturer)["']?\s*[:=]\s*["']?[^"',;\n|}]+/i,
-                                ""
-                            );
-                    }
-                
-                    remainingConfiguration = cleanText(
-                        remainingConfiguration
-                    ).replace(/^[,;|\s]+|[,;|\s]+$/g, "");
-                }
-            
-                const fields = [
+                const serialList = buildSerialNumbers(item);
+
+                const fields: { label: string; value: string }[] = [
                     { label: "Brand:", value: brand },
                     { label: "Model:", value: model },
-                    {
-                        label: "Configuration:",
-                        value: remainingConfiguration
-                    },
+                    { label: "Origin:", value: origin },
                     {
                         label: "SN:",
-                        value: serialNumbers.join(" | ")
-                    },
-                    { label: "Warranty:", value: warranty },
-                    { label: "Origin:", value: origin }
+                        value: serialList.length > 0 ? serialList.join(", ") : ""
+                    }
                 ];
-            
-                const lineHeight = 13;
-            
+
                 for (const field of fields) {
                     if (!field.value) continue;
-                
+
                     const labelWidth = fontBold.widthOfTextAtSize(
                         field.label,
                         fontSize
                     );
-                
-                    const firstWidth = maxWidth - labelWidth - 5;
-                
+                    const firstWidth = Math.max(maxWidth - labelWidth - 5, 40);
+
                     const paragraphs = field.value.split("\n");
-                
                     let isFirstLine = true;
-                
+
                     for (const paragraph of paragraphs) {
                         const words = paragraph.split(/\s+/).filter(Boolean);
                         let currentLine = "";
-                    
+
                         for (const word of words) {
                             const availableWidth = isFirstLine
                                 ? firstWidth
                                 : maxWidth;
-                        
+
                             const testLine = currentLine
                                 ? `${currentLine} ${word}`
                                 : word;
-                        
+
                             const testWidth = font.widthOfTextAtSize(
                                 testLine,
                                 fontSize
                             );
-                        
+
                             if (testWidth > availableWidth && currentLine) {
                                 result.push({
                                     label: isFirstLine ? field.label : "",
                                     text: currentLine
                                 });
-                            
+
                                 isFirstLine = false;
                                 currentLine = word;
                             } else {
                                 currentLine = testLine;
                             }
                         }
-                    
+
                         if (currentLine) {
                             result.push({
                                 label: isFirstLine ? field.label : "",
                                 text: currentLine
                             });
-                        
+
                             isFirstLine = false;
                         }
                     }
                 }
-            
+
                 return result;
             };
-        
+
             // =====================================
             // HEADER AND FOOTER
             // =====================================
@@ -597,7 +517,7 @@ export class RmsChallanService {
                     width: pageWidth,
                     height: HEADER_HEIGHT
                 });
-            
+
                 targetPage.drawImage(footerImage, {
                     x: 0,
                     y: 0,
@@ -605,37 +525,34 @@ export class RmsChallanService {
                     height: FOOTER_HEIGHT
                 });
             };
-        
+
             const addNewPage = () => {
                 page = pdfDoc.addPage([pageWidth, pageHeight]);
-            
                 drawHeaderFooter(page);
-            
                 yPosition = HEADER_START_Y;
-            
                 return page;
             };
-        
+
             drawHeaderFooter(page);
-        
+
             // =====================================
             // TABLE CONFIGURATION
             // =====================================
             const cols = [55, 95, 275, 90];
-        
+
             const colStarts = [
                 margin,
                 margin + cols[0],
                 margin + cols[0] + cols[1],
                 margin + cols[0] + cols[1] + cols[2]
             ];
-        
+
             const colCenters = cols.map(
                 (width, index) => colStarts[index] + width / 2
             );
-        
+
             // =====================================
-            // TABLE GRID
+            // TABLE GRID & HEADER
             // =====================================
             const drawTableGrid = (
                 topY: number,
@@ -643,7 +560,7 @@ export class RmsChallanService {
                 background?: any
             ) => {
                 const bottomY = topY - rowHeight;
-            
+
                 page.drawRectangle({
                     x: margin,
                     y: bottomY,
@@ -653,12 +570,12 @@ export class RmsChallanService {
                     borderColor: rgb(0, 0, 0),
                     borderWidth: 0.8
                 });
-            
+
                 let currentX = margin;
-            
+
                 for (let i = 0; i < cols.length - 1; i++) {
                     currentX += cols[i];
-                
+
                     page.drawLine({
                         start: { x: currentX, y: topY },
                         end: { x: currentX, y: bottomY },
@@ -667,14 +584,11 @@ export class RmsChallanService {
                     });
                 }
             };
-        
-            // =====================================
-            // TABLE HEADER
-            // =====================================
+
             const drawTableHeader = (topY: number) => {
                 const headerHeight = 25;
                 const bottomY = topY - headerHeight;
-            
+
                 page.drawRectangle({
                     x: margin,
                     y: bottomY,
@@ -684,12 +598,12 @@ export class RmsChallanService {
                     borderColor: rgb(0, 0, 0),
                     borderWidth: 0.8
                 });
-            
+
                 let currentX = margin;
-            
+
                 for (let i = 0; i < cols.length - 1; i++) {
                     currentX += cols[i];
-                
+
                     page.drawLine({
                         start: { x: currentX, y: topY },
                         end: { x: currentX, y: bottomY },
@@ -697,16 +611,10 @@ export class RmsChallanService {
                         color: rgb(0, 0, 0)
                     });
                 }
-            
+
                 const headerTextY = bottomY + (headerHeight - 10) / 2 + 1;
-            
-                const headers = [
-                    "SL.No",
-                    "Item",
-                    "Description",
-                    "Quantity"
-                ];
-            
+                const headers = ["SL.No", "Item", "Description", "Quantity"];
+
                 headers.forEach((header, index) => {
                     drawCenteredText(
                         header,
@@ -718,9 +626,9 @@ export class RmsChallanService {
                     );
                 });
             };
-        
+
             // =====================================
-            // CHALLAN TITLE
+            // CHALLAN TITLE & INFO BOX
             // =====================================
             drawCenteredText(
                 "DELIVERY CHALLAN",
@@ -730,16 +638,13 @@ export class RmsChallanService {
                 fontBold,
                 brandDark
             );
-        
+
             yPosition -= 35;
-        
-            // =====================================
-            // CHALLAN INFORMATION BOX
-            // =====================================
+
             const infoBoxHeight = 88;
             const infoBoxTop = yPosition;
             const infoBoxBottom = infoBoxTop - infoBoxHeight;
-        
+
             page.drawRectangle({
                 x: margin,
                 y: infoBoxBottom,
@@ -749,20 +654,19 @@ export class RmsChallanService {
                 borderColor,
                 borderWidth: 0.8
             });
-        
+
             const infoLeftX = margin + 12;
             const infoRightX = margin + 270;
-        
+
             const infoRow1Y = infoBoxTop - 23;
             const infoRow2Y = infoBoxTop - 46;
             const infoRow3Y = infoBoxTop - 69;
-        
+
             const createdDate = challan.created_at
                 ? new Date(challan.created_at)
                 : new Date();
-        
             const dateStr = createdDate.toLocaleDateString("en-GB");
-        
+
             const drawMeta = (
                 label: string,
                 value: string,
@@ -777,16 +681,15 @@ export class RmsChallanService {
                     font: fontBold,
                     color: brandDark
                 });
-            
+
                 const labelWidth = fontBold.widthOfTextAtSize(label, 9);
-            
                 const valueLines = wrapText(
                     value || "N/A",
                     maxWidth - labelWidth - 5,
                     font,
                     9
                 );
-            
+
                 if (valueLines.length > 0) {
                     page.drawText(valueLines[0], {
                         x: x + labelWidth + 5,
@@ -797,7 +700,7 @@ export class RmsChallanService {
                     });
                 }
             };
-        
+
             drawMeta(
                 "Challan No:",
                 cleanText(challan.challanNumber || "N/A"),
@@ -805,15 +708,9 @@ export class RmsChallanService {
                 infoRow1Y,
                 245
             );
-        
-            drawMeta(
-                "Date:",
-                dateStr,
-                infoLeftX,
-                infoRow2Y,
-                245
-            );
-        
+
+            drawMeta("Date:", dateStr, infoLeftX, infoRow2Y, 245);
+
             drawMeta(
                 "Company Name:",
                 cleanText(challan.companyName || "N/A"),
@@ -821,7 +718,7 @@ export class RmsChallanService {
                 infoRow3Y,
                 245
             );
-        
+
             drawMeta(
                 "Status:",
                 cleanText(challan.challanStatus || "N/A"),
@@ -829,7 +726,7 @@ export class RmsChallanService {
                 infoRow1Y,
                 240
             );
-        
+
             drawMeta(
                 "Email:",
                 cleanText(challan.companyEmail || "N/A"),
@@ -837,79 +734,58 @@ export class RmsChallanService {
                 infoRow2Y,
                 240
             );
-        
+
             yPosition = infoBoxBottom - 28;
-        
+
             // =====================================
-            // ITEM TABLE HEADER
+            // ITEM TABLE HEADER & ROWS
             // =====================================
             drawTableHeader(yPosition);
             yPosition -= 25;
-        
-            // =====================================
-            // RENDER ITEMS
-            // =====================================
+
+            const lineHeight = 13;
+
             for (let i = 0; i < items.length; i++) {
-            
                 const item = items[i];
-            
-                // Description
-                const descriptionLines = buildDescriptionLines(
-                    item,
-                    cols[2] - 14,
-                    9
-                );
-            
-                // Item name
-                const itemNameLines = wrapText(
-                    cleanText(item.itemName || "N/A"),
+                const quantity = Number(item.deliveredQuantity || 0);
+
+                const itemTypeLines = wrapText(
+                    cleanText(item.itemType || "N/A"),
                     cols[1] - 10,
                     font,
                     9
                 );
-            
-                // Dynamic row height
-                const lineHeight = 13;
-            
+
+                const descriptionLines = buildDescriptionLines(
+                    item,
+                    quantity,
+                    cols[2] - 14,
+                    9
+                );
+
                 const maxLines = Math.max(
                     descriptionLines.length,
-                    itemNameLines.length,
+                    itemTypeLines.length,
                     1
                 );
-            
-                const rowHeight = Math.max(
-                    maxLines * lineHeight + 16,
-                    35
-                );
-            
-                // Page break check
+
+                const rowHeight = Math.max(maxLines * lineHeight + 16, 35);
+
                 if (yPosition - rowHeight < BOTTOM_LIMIT) {
                     addNewPage();
                     drawTableHeader(yPosition);
                     yPosition -= 25;
                 }
-            
+
                 const rowTopY = yPosition;
                 const rowBottomY = rowTopY - rowHeight;
-            
-                const rowBackground = i % 2 === 0
-                    ? undefined
-                    : zebraBg;
-            
-                drawTableGrid(
-                    rowTopY,
-                    rowHeight,
-                    rowBackground
-                );
-            
-                // =================================
-                // SL.NO - VERTICAL CENTER
-                // =================================
-                const centerTextY =
-                    rowBottomY + (rowHeight - 9) / 2 + 1;
-            
+                const rowBackground = i % 2 === 0 ? undefined : zebraBg;
+
+                drawTableGrid(rowTopY, rowHeight, rowBackground);
+
+                const centerTextY = rowBottomY + (rowHeight - 9) / 2 + 1;
                 const serialText = String(i + 1).padStart(2, "0");
-            
+
                 drawCenteredText(
                     serialText,
                     colCenters[0],
@@ -918,20 +794,15 @@ export class RmsChallanService {
                     font,
                     textPrimary
                 );
-            
-                // =================================
-                // ITEM - HORIZONTAL AND VERTICAL CENTER
-                // =================================
-                const itemBlockHeight =
-                    itemNameLines.length * lineHeight;
-            
+
+                const itemBlockHeight = itemTypeLines.length * lineHeight;
                 const itemStartY =
                     rowBottomY +
                     (rowHeight - itemBlockHeight) / 2 +
-                    (itemNameLines.length - 1) * lineHeight +
+                    (itemTypeLines.length - 1) * lineHeight +
                     2;
-            
-                itemNameLines.forEach((line, index) => {
+
+                itemTypeLines.forEach((line, index) => {
                     drawCenteredText(
                         line,
                         colCenters[1],
@@ -941,30 +812,19 @@ export class RmsChallanService {
                         textPrimary
                     );
                 });
-            
-                // =================================
-                // DESCRIPTION - VERTICAL CENTER
-                // HORIZONTAL LEFT ALIGN
-                // =================================
-                const descriptionBlockHeight =
-                    descriptionLines.length * lineHeight;
-            
+
+                const descriptionBlockHeight = descriptionLines.length * lineHeight;
                 const descriptionStartY =
                     rowBottomY +
                     (rowHeight - descriptionBlockHeight) / 2 +
                     (descriptionLines.length - 1) * lineHeight +
                     2;
-            
+
                 descriptionLines.forEach((line, index) => {
-                
-                    const currentY =
-                        descriptionStartY - index * lineHeight;
-                
+                    const currentY = descriptionStartY - index * lineHeight;
                     const descriptionX = colStarts[2] + 7;
-                
+
                     if (line.label) {
-                    
-                        // Bold label
                         page.drawText(line.label, {
                             x: descriptionX,
                             y: currentY,
@@ -972,13 +832,12 @@ export class RmsChallanService {
                             font: fontBold,
                             color: textPrimary
                         });
-                    
-                        // Regular value
+
                         const labelWidth = fontBold.widthOfTextAtSize(
                             line.label,
                             9
                         );
-                    
+
                         page.drawText(line.text, {
                             x: descriptionX + labelWidth + 5,
                             y: currentY,
@@ -986,10 +845,7 @@ export class RmsChallanService {
                             font,
                             color: textPrimary
                         });
-                    
                     } else {
-                    
-                        // Continuation line
                         page.drawText(line.text, {
                             x: descriptionX,
                             y: currentY,
@@ -999,17 +855,8 @@ export class RmsChallanService {
                         });
                     }
                 });
-            
-                // =================================
-                // QUANTITY - HORIZONTAL AND VERTICAL CENTER
-                // =================================
-                const quantity = Number(
-                    item.deliveredQuantity || 0
-                );
-            
-                const quantityText =
-                    `${String(quantity).padStart(2, "0")} Pcs`;
-            
+
+                const quantityText = `${String(quantity).padStart(2, "0")} Pcs`;
                 drawCenteredText(
                     quantityText,
                     colCenters[3],
@@ -1018,37 +865,33 @@ export class RmsChallanService {
                     font,
                     textPrimary
                 );
-            
+
                 yPosition = rowBottomY;
             }
-        
+
             // =====================================
             // REMARKS SECTION
             // =====================================
-            const challanNotes = cleanText(
-                challan.notes || "N/A"
-            );
-        
+            const challanNotes = cleanText(challan.notes || "N/A");
             const wrappedChallanNotes = wrapText(
                 challanNotes,
                 tableWidth - 15,
                 font,
                 9
             );
-        
+
             const remarksHeight =
                 35 + Math.max(wrappedChallanNotes.length, 1) * 13;
-        
+
             if (
                 yPosition - remarksHeight - SIGNATURE_RESERVED_HEIGHT <
                 BOTTOM_LIMIT
             ) {
                 addNewPage();
             }
-        
+
             yPosition -= 25;
-        
-            // Remarks title
+
             page.drawText("Remarks:", {
                 x: margin,
                 y: yPosition,
@@ -1056,9 +899,9 @@ export class RmsChallanService {
                 font: fontBold,
                 color: brandDark
             });
-        
+
             yPosition -= 17;
-        
+
             if (wrappedChallanNotes.length === 0) {
                 page.drawText("N/A", {
                     x: margin,
@@ -1067,13 +910,9 @@ export class RmsChallanService {
                     font,
                     color: textPrimary
                 });
-            
                 yPosition -= 13;
-            
             } else {
-            
                 wrappedChallanNotes.forEach(line => {
-                
                     page.drawText(line, {
                         x: margin,
                         y: yPosition,
@@ -1081,169 +920,167 @@ export class RmsChallanService {
                         font,
                         color: textPrimary
                     });
-                
                     yPosition -= 13;
                 });
             }
-        
+
             // =====================================
-            // SIGNATURE SECTION
+            // SIGNATURE SECTION (3 COLUMNS)
             // =====================================
-            const signatureY = 105;
-        
-            // =====================================
-            // PREPARED BY
-            // =====================================
-            const preparedX = margin;
-            const preparedWidth = 115;
-        
-            page.drawLine({
-                start: {
-                    x: preparedX,
-                    y: signatureY + 20
-                },
-                end: {
-                    x: preparedX + preparedWidth,
-                    y: signatureY + 20
-                },
-                thickness: 0.8,
-                color: borderDark
-            });
-        
-            const creatorName = cleanText(
-                challan.username || "System Generated"
-            );
-        
-            page.drawText(creatorName, {
-                x: preparedX + 3,
-                y: signatureY + 26,
-                size: 9,
-                font,
-                color: textPrimary
-            });
-        
-            page.drawText("Prepared By", {
-                x: preparedX,
-                y: signatureY,
-                size: 9,
-                font: fontBold,
-                color: brandDark
-            });
-        
-            // =====================================
-            // RECEIVED BY
-            // =====================================
-            const receivedX = 240;
-            const receivedWidth = 110;
-        
-            page.drawLine({
-                start: {
-                    x: receivedX,
-                    y: signatureY + 20
-                },
-                end: {
-                    x: receivedX + receivedWidth,
-                    y: signatureY + 20
-                },
-                thickness: 0.8,
-                color: borderDark
-            });
-        
-            page.drawText("Received By", {
-                x: receivedX,
-                y: signatureY,
-                size: 9,
-                font: fontBold,
-                color: brandDark
-            });
-        
-            // =====================================
-            // AUTHORIZED SIGNATURE
-            // =====================================
-            const authorizedX = 400;
-            const authorizedWidth = 155;
-        
-            page.drawImage(signatureImage, {
-                x: authorizedX + 5,
-                y: signatureY + 22,
-                width: 75,
-                height: 30
-            });
-        
-            const sealDimensions = sealImage.scaleToFit(42, 42);
-        
-            page.drawImage(sealImage, {
-                x: authorizedX + 88,
-                y: signatureY + 17,
-                width: sealDimensions.width,
-                height: sealDimensions.height
-            });
-        
-            page.drawLine({
-                start: {
-                    x: authorizedX,
-                    y: signatureY + 20
-                },
-                end: {
-                    x: authorizedX + authorizedWidth,
-                    y: signatureY + 20
-                },
-                thickness: 0.8,
-                color: borderDark
-            });
-        
-            page.drawText("Authorized Signature", {
-                x: authorizedX,
-                y: signatureY,
-                size: 9,
-                font: fontBold,
-                color: brandDark
-            });
-        
+            const drawSignatureSection = () => {
+                const signatureY = 112;
+                const colBlockWidth = 150;
+
+                // 1. Prepared By - Left
+                const leftX = margin;
+
+                page.drawLine({
+                    start: { x: leftX, y: signatureY },
+                    end: { x: leftX + colBlockWidth, y: signatureY },
+                    thickness: 0.75,
+                    color: borderColor
+                });
+
+                page.drawText("Prepared By", {
+                    x: leftX,
+                    y: signatureY - 14,
+                    size: 9,
+                    font: fontBold,
+                    color: textPrimary
+                });
+
+                const preparedBy = cleanText(
+                    challan.username || "System Generated"
+                );
+                const preparedByLines = wrapText(
+                    preparedBy,
+                    colBlockWidth - 10,
+                    font,
+                    8.5
+                );
+
+                preparedByLines.slice(0, 2).forEach((line, index) => {
+                    page.drawText(line, {
+                        x: leftX,
+                        y: signatureY - 27 - index * 11,
+                        size: 8.5,
+                        font,
+                        color: textMuted
+                    });
+                });
+
+                // 2. Received By - Center
+                const centerX = margin + (tableWidth - colBlockWidth) / 2;
+
+                page.drawLine({
+                    start: { x: centerX, y: signatureY },
+                    end: { x: centerX + colBlockWidth, y: signatureY },
+                    thickness: 0.75,
+                    color: borderColor
+                });
+
+                page.drawText("Received By", {
+                    x: centerX,
+                    y: signatureY - 14,
+                    size: 9,
+                    font: fontBold,
+                    color: textPrimary
+                });
+
+                const receiverName = cleanText(
+                    challan.receivedBy || challan.companyName || ""
+                );
+                if (receiverName) {
+                    const receiverLines = wrapText(
+                        receiverName,
+                        colBlockWidth - 10,
+                        font,
+                        8.5
+                    );
+                    receiverLines.slice(0, 2).forEach((line, index) => {
+                        page.drawText(line, {
+                            x: centerX,
+                            y: signatureY - 27 - index * 11,
+                            size: 8.5,
+                            font,
+                            color: textMuted
+                        });
+                    });
+                }
+
+                // 3. Authorized Signature - Right
+                const rightX = pageWidth - margin - colBlockWidth;
+
+                const signatureDimensions = signatureImage.scaleToFit(85, 34);
+                const sealDimensions = sealImage.scaleToFit(48, 48);
+
+                page.drawImage(signatureImage, {
+                    x: rightX,
+                    y: signatureY + 5,
+                    width: signatureDimensions.width,
+                    height: signatureDimensions.height
+                });
+
+                page.drawImage(sealImage, {
+                    x: rightX + 95,
+                    y: signatureY + 3,
+                    width: sealDimensions.width,
+                    height: sealDimensions.height
+                });
+
+                page.drawLine({
+                    start: { x: rightX, y: signatureY },
+                    end: { x: rightX + colBlockWidth, y: signatureY },
+                    thickness: 0.75,
+                    color: borderColor
+                });
+
+                page.drawText("Authorized Signature", {
+                    x: rightX,
+                    y: signatureY - 14,
+                    size: 9,
+                    font: fontBold,
+                    color: textPrimary
+                });
+
+                page.drawText("RMS Tech Solutions", {
+                    x: rightX,
+                    y: signatureY - 27,
+                    size: 8.5,
+                    font,
+                    color: textMuted
+                });
+            };
+
+            if (yPosition - SIGNATURE_RESERVED_HEIGHT < BOTTOM_LIMIT) {
+                addNewPage();
+            }
+
+            drawSignatureSection();
+
             // =====================================
             // PAGE NUMBERS
             // =====================================
-            const pages = pdfDoc.getPages();
-            const totalPages = pages.length;
-        
-            pages.forEach((currentPage, index) => {
-            
-                const pageNumberText =
-                    `Page ${index + 1} of ${totalPages}`;
-            
-                const textWidth = font.widthOfTextAtSize(
-                    pageNumberText,
-                    8
-                );
-            
-                currentPage.drawText(pageNumberText, {
-                    x: (pageWidth - textWidth) / 2,
-                    y: FOOTER_HEIGHT + 8,
-                    size: 8,
+            const allPages = pdfDoc.getPages();
+            const totalPages = allPages.length;
+
+            allPages.forEach((targetPage: any, index: number) => {
+                const pageLabel = `Page ${index + 1} of ${totalPages}`;
+                const labelWidth = font.widthOfTextAtSize(pageLabel, 7.5);
+
+                targetPage.drawText(pageLabel, {
+                    x: pageWidth - margin - labelWidth,
+                    y: FOOTER_HEIGHT + 5,
+                    size: 7.5,
                     font,
                     color: textMuted
                 });
             });
-        
-            // =====================================
-            // GENERATE PDF
-            // =====================================
+
             const pdfBytes = await pdfDoc.save();
-        
-            return {
-                pdfBuffer: Buffer.from(pdfBytes)
-            };
-        
-        } catch (error: any) {
-        
-            console.error(
-                "PDF Challan Generation Error:",
-                error
-            );
-        
-            throw new Error(
-                `Failed to generate Challan PDF: ${error.message}`
-            );
+            return { pdfBuffer: Buffer.from(pdfBytes) };
+        } catch (error) {
+            throw error;
         }
     }
 

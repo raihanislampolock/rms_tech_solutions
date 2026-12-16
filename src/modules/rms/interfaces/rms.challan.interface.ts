@@ -24,6 +24,7 @@ export interface IRmsChallan {
     companyEmail?: string;
     notes?: string;
     challanStatus?: "pending" | "delivered" | "cancelled";
+    receivedBy?: string;
     username?: string;
     createdBy?: string;
     updatedBy?: string;

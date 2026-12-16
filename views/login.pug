@@ -81,7 +81,7 @@ html(lang='en')
         align-items: center;
       }
 
-      /* Left Command Center Content (Seamless on Dark Canvas) */
+      /* Left Command Center Content */
       .erp-auth-hero {
         display: flex;
         flex-direction: column;
@@ -300,18 +300,40 @@ html(lang='en')
         color: #94a3b8;
       }
 
-      .erp-alert-error {
+      /* Shared Inline Alerts (Dark Theme) */
+      .erp-inline-alert {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 10px;
         padding: 11px 14px;
         border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.45;
+        margin-bottom: 16px;
+      }
+
+      .erp-inline-alert i {
+        margin-top: 2px;
+        flex-shrink: 0;
+      }
+
+      .erp-inline-alert--error {
         background: rgba(244, 63, 94, 0.14);
         border: 1px solid rgba(244, 63, 94, 0.35);
         color: #fda4af;
-        font-size: 12.5px;
-        font-weight: 600;
-        margin-bottom: 18px;
+      }
+
+      .erp-inline-alert--success {
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #6ee7b7;
+      }
+
+      .erp-inline-alert--info {
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: #7dd3fc;
       }
 
       .erp-field-group {
@@ -372,7 +394,6 @@ html(lang='en')
         color: #38bdf8;
       }
 
-      /* Fix Browser Autofill White Background on Dark Inputs */
       .erp-input-field:-webkit-autofill,
       .erp-input-field:-webkit-autofill:hover,
       .erp-input-field:-webkit-autofill:focus {
@@ -512,6 +533,13 @@ html(lang='en')
         font-size: 15px;
         font-weight: 800;
         color: #ffffff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .modal-title i {
+        color: #38bdf8;
       }
 
       .modal-header .close {
@@ -532,9 +560,16 @@ html(lang='en')
         padding: 20px;
       }
 
+      .modal-helper-text {
+        margin: 0 0 14px;
+        font-size: 12.5px;
+        color: #94a3b8;
+        line-height: 1.5;
+      }
+
       .modal-body .form-control {
-        height: 42px;
-        border-radius: 10px;
+        height: 43px;
+        border-radius: 11px;
         border: 1px solid rgba(148, 163, 184, 0.24);
         background: rgba(2, 6, 23, 0.6);
         color: #f8fafc;
@@ -552,9 +587,10 @@ html(lang='en')
       }
 
       .modal-body .btn {
-        border-radius: 10px;
+        border-radius: 11px;
         font-weight: 700;
-        padding: 9px 16px;
+        padding: 10px 18px;
+        border: none;
       }
 
       /* Loading Overlay (Hidden by default) */
@@ -680,8 +716,12 @@ html(lang='en')
           h2.erp-card-title Welcome back
           p.erp-card-subtitle Sign in with your Employee ID to start your session.
 
+          #loginSuccessAlert.erp-inline-alert.erp-inline-alert--success(role='status', style='display:none;')
+            i.fa-solid.fa-circle-check
+            span#loginSuccessText
+
           if errorMessage
-            .erp-alert-error(role='alert')
+            .erp-inline-alert.erp-inline-alert--error(role='alert')
               i.fa-solid.fa-circle-exclamation
               span= errorMessage
 
@@ -734,36 +774,75 @@ html(lang='en')
       .modal-dialog
         .modal-content
           .modal-header
-            h5.modal-title Forgot Password
+            h5.modal-title
+              i.fa-solid.fa-key
+              | Forgot Password
             button.close(type='button', data-dismiss='modal') &times;
           .modal-body
+            p.modal-helper-text Enter your Employee ID to receive a 6-digit verification OTP.
+            #forgotModalAlert.erp-inline-alert(style='display:none;')
+              i.fa-solid.fa-circle-exclamation
+              span.erp-alert-msg
             input.form-control#empIdInput(type='text', placeholder='Enter Employee ID')
-            button.btn.btn-primary.mt-2#sendOtpBtn(type='button', style='margin-top:10px;') Send OTP
+            button.btn.btn-primary#sendOtpBtn(type='button', style='margin-top:12px; width:100%;') Send OTP
 
     #modalOtpVerify.modal.fade
       .modal-dialog
         .modal-content
           .modal-header
-            h5.modal-title Verify OTP
+            h5.modal-title
+              i.fa-solid.fa-shield-halved
+              | Verify OTP
             button.close(type='button', data-dismiss='modal') &times;
           .modal-body
-            input.form-control#otpInput(type='text', placeholder='Enter 6-digit OTP')
-            button.btn.btn-success.mt-2#verifyOtpBtn(type='button', style='margin-top:10px;') Verify OTP
+            p.modal-helper-text Enter the 6-digit code sent to your registered contact.
+            #otpModalAlert.erp-inline-alert(style='display:none;')
+              i.fa-solid.fa-circle-exclamation
+              span.erp-alert-msg
+            input.form-control#otpInput(type='text', placeholder='Enter 6-digit OTP', maxlength='6')
+            button.btn.btn-success#verifyOtpBtn(type='button', style='margin-top:12px; width:100%;') Verify OTP
 
     #modalResetPassword.modal.fade
       .modal-dialog
         .modal-content
           .modal-header
-            h5.modal-title Reset Password
+            h5.modal-title
+              i.fa-solid.fa-lock-open
+              | Reset Password
             button.close(type='button', data-dismiss='modal') &times;
           .modal-body
+            p.modal-helper-text Choose a strong new password for your ERP account.
+            #resetModalAlert.erp-inline-alert(style='display:none;')
+              i.fa-solid.fa-circle-exclamation
+              span.erp-alert-msg
             input.form-control#newPasswordInput(type='password', placeholder='New Password')
             input.form-control#confirmPasswordInput(type='password', placeholder='Confirm Password', style='margin-top:10px;')
-            button.btn.btn-warning.mt-2#resetPasswordBtn(type='button', style='margin-top:10px;') Reset Password
+            button.btn.btn-warning#resetPasswordBtn(type='button', style='margin-top:12px; width:100%;') Reset Password
 
     script(src='/bower_components/jquery/dist/jquery.min.js')
     script(src='/bower_components/bootstrap/dist/js/bootstrap.min.js')
     script.
+      function showModalAlert(selector, message, type) {
+        var $box = $(selector);
+        var variant = type || 'error';
+        var iconClass = variant === 'success'
+          ? 'fa-solid fa-circle-check'
+          : variant === 'info'
+            ? 'fa-solid fa-circle-info'
+            : 'fa-solid fa-circle-exclamation';
+
+        $box
+          .removeClass('erp-inline-alert--error erp-inline-alert--success erp-inline-alert--info')
+          .addClass('erp-inline-alert--' + variant);
+        $box.find('i').attr('class', iconClass);
+        $box.find('.erp-alert-msg').text(message);
+        $box.stop(true, true).fadeIn(160);
+      }
+
+      function clearModalAlerts() {
+        $('#forgotModalAlert, #otpModalAlert, #resetModalAlert').hide();
+      }
+
       $(function () {
         var REMEMBER_KEY = 'rms_erp_remembered_emp_id';
         var $empIdInput = $('#empIdField');
@@ -801,6 +880,18 @@ html(lang='en')
           var isHidden = $input.attr('type') === 'password';
           $input.attr('type', isHidden ? 'text' : 'password');
           $(this).find('i').attr('class', isHidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye');
+        });
+
+        $('.modal').on('show.bs.modal', function () {
+          clearModalAlerts();
+        });
+
+        // Pre-fill Employee ID in Forgot Password modal if already typed on login form
+        $('#modalForgotPassword').on('show.bs.modal', function () {
+          var typedId = $.trim($empIdInput.val());
+          if (typedId && !$.trim($('#empIdInput').val())) {
+            $('#empIdInput').val(typedId);
+          }
         });
 
         $('#loginForm').on('submit', function (event) {
@@ -841,8 +932,11 @@ html(lang='en')
       let empIdGlobal = '';
 
       $('#sendOtpBtn').on('click', function () {
-        const empId = $('#empIdInput').val();
-        if (!empId) return alert('Please enter your Employee ID');
+        clearModalAlerts();
+        const empId = $.trim($('#empIdInput').val());
+        if (!empId) {
+          return showModalAlert('#forgotModalAlert', 'Please enter your Employee ID.', 'error');
+        }
 
         empIdGlobal = empId;
 
@@ -854,12 +948,13 @@ html(lang='en')
             if (res.success) {
               $('#modalForgotPassword').modal('hide');
               $('#modalOtpVerify').modal('show');
+              showModalAlert('#otpModalAlert', res.message || 'OTP sent. Please check and enter the 6-digit code.', 'info');
             } else {
-              alert(res.message);
+              showModalAlert('#forgotModalAlert', res.message || 'Could not send OTP.', 'error');
             }
           })
           .fail(function () {
-            alert('Something went wrong. Please try again.');
+            showModalAlert('#forgotModalAlert', 'Something went wrong. Please try again.', 'error');
           })
           .always(function () {
             $btn.prop('disabled', false).text('Send OTP');
@@ -867,31 +962,65 @@ html(lang='en')
       });
 
       $('#verifyOtpBtn').on('click', function () {
-        const otp = $('#otpInput').val();
-        if (!otp) return alert('Please enter the OTP');
+        clearModalAlerts();
+        const otp = $.trim($('#otpInput').val());
+        if (!otp) {
+          return showModalAlert('#otpModalAlert', 'Please enter the 6-digit OTP.', 'error');
+        }
 
-        $.post('/erp/verify-otp', { empId: empIdGlobal, otp }, function (res) {
-          if (res.success) {
-            $('#modalOtpVerify').modal('hide');
-            $('#modalResetPassword').modal('show');
-          } else {
-            alert(res.message);
-          }
-        });
+        const $btn = $(this);
+        $btn.prop('disabled', true).text('Verifying...');
+
+        $.post('/erp/verify-otp', { empId: empIdGlobal, otp })
+          .done(function (res) {
+            if (res.success) {
+              $('#modalOtpVerify').modal('hide');
+              $('#modalResetPassword').modal('show');
+            } else {
+              showModalAlert('#otpModalAlert', res.message || 'Invalid OTP. Please try again.', 'error');
+            }
+          })
+          .fail(function () {
+            showModalAlert('#otpModalAlert', 'Verification failed. Please try again.', 'error');
+          })
+          .always(function () {
+            $btn.prop('disabled', false).text('Verify OTP');
+          });
       });
 
       $('#resetPasswordBtn').on('click', function () {
+        clearModalAlerts();
         const pass1 = $('#newPasswordInput').val();
         const pass2 = $('#confirmPasswordInput').val();
-        if (!pass1 || !pass2) return alert('Please fill both password fields');
-        if (pass1 !== pass2) return alert('Passwords do not match');
+        if (!pass1 || !pass2) {
+          return showModalAlert('#resetModalAlert', 'Please fill both password fields.', 'error');
+        }
+        if (pass1 !== pass2) {
+          return showModalAlert('#resetModalAlert', 'Passwords do not match.', 'error');
+        }
 
-        $.post('/erp/reset-password', { empId: empIdGlobal, newPassword: pass1 }, function (res) {
-          if (res.success) {
-            alert('Password reset successful! Please login.');
-            $('#modalResetPassword').modal('hide');
-          } else {
-            alert(res.message);
-          }
-        });
+        const $btn = $(this);
+        $btn.prop('disabled', true).text('Updating...');
+
+        $.post('/erp/reset-password', { empId: empIdGlobal, newPassword: pass1 })
+          .done(function (res) {
+            if (res.success) {
+              $('#modalResetPassword').modal('hide');
+              $('#newPasswordInput, #confirmPasswordInput, #otpInput').val('');
+              if (empIdGlobal) {
+                $('#empIdField').val(empIdGlobal);
+              }
+              $('#loginSuccessText').text(res.message || 'Password reset successful! Sign in with your new password.');
+              $('#loginSuccessAlert').fadeIn(160);
+              $('#passwordField').focus();
+            } else {
+              showModalAlert('#resetModalAlert', res.message || 'Could not reset password.', 'error');
+            }
+          })
+          .fail(function () {
+            showModalAlert('#resetModalAlert', 'Password reset failed. Please try again.', 'error');
+          })
+          .always(function () {
+            $btn.prop('disabled', false).text('Reset Password');
+          });
       });

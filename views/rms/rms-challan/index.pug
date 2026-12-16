@@ -482,7 +482,8 @@ block script
                 warranty: row.warranty,
                 itemConfigurations: row.itemConfigurations,
                 deliveredQuantity: row.deliveredQuantity,
-                itemNotes: row.itemNotes
+                itemNotes: row.itemNotes,
+                serialNumbers: Array.isArray(row.serialNumbers) ? row.serialNumbers : []
               });
             });
 
@@ -499,6 +500,13 @@ block script
             tableBody.innerHTML = groupedArray.map(c => {
               const totalQty = c.items.reduce((sum, i) => sum + (Number(i.deliveredQuantity) || 0), 0);
               const format = (num) => Number(num || 0).toLocaleString();
+              const escapeChallanSerial = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+              })[character]);
 
               return `
               <tr class="main-row" data-id="${c.id}">
@@ -556,6 +564,7 @@ block script
                         <th>Warranty</th>
                         <th>Specification</th>
                         <th>Delivered Qty</th>
+                        <th>Serial Numbers</th>
                         <th>Line Operations Info</th>
                       </tr>
                     </thead>
@@ -568,12 +577,14 @@ block script
                           <td>${i.warranty ?? '-'}</td>
                           <td>${i.itemConfigurations ?? '-'}</td>
                           <td style="font-weight: 700;">${i.deliveredQuantity ?? '-'}</td>
+                          <td>${(i.serialNumbers || []).map(escapeChallanSerial).join(', ') || '-'}</td>
                           <td>${i.itemNotes ?? '-'}</td>
                         </tr>
                       `).join('')}
                       <tr style="background:#f1f5f9;">
-                        <td colspan="4" style="text-align:right; font-weight: 700; color: #2d3748;">MANIFEST PACK TOTAL OUTBOUND:</td>
+                        <td colspan="5" style="text-align:right; font-weight: 700; color: #2d3748;">MANIFEST PACK TOTAL OUTBOUND:</td>
                         <td style="font-weight: 700; color: #580db4;">${format(totalQty)}</td>
+                        <td></td>
                         <td></td>
                       </tr>
                     </tbody>

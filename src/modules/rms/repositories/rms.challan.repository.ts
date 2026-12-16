@@ -215,7 +215,17 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 ARRAY(
                     SELECT s."serialNumber"
                     FROM public.rms_serial_numbers s
-                    WHERE s."challanId" = c.id AND s."itemId" = ci."itemId"
+                    WHERE s."itemId" = ci."itemId"
+                      AND (
+                        s."challanId" = c.id
+                        OR EXISTS (
+                            SELECT 1
+                            FROM public.rms_serial_events e
+                            WHERE e."serialId" = s.id
+                              AND e."referenceType" = 'CHALLAN'
+                              AND e."referenceId" = c.id
+                        )
+                      )
                     ORDER BY s."serialNumber"
                 ) AS "serialNumbers",
                 c."challanStatus",
@@ -286,7 +296,17 @@ export class RmsChallanRepository implements IRmsChallanRepository {
                 ARRAY(
                     SELECT s."serialNumber"
                     FROM public.rms_serial_numbers s
-                    WHERE s."challanId" = c.id AND s."itemId" = ci."itemId"
+                    WHERE s."itemId" = ci."itemId"
+                      AND (
+                        s."challanId" = c.id
+                        OR EXISTS (
+                            SELECT 1
+                            FROM public.rms_serial_events e
+                            WHERE e."serialId" = s.id
+                              AND e."referenceType" = 'CHALLAN'
+                              AND e."referenceId" = c.id
+                        )
+                      )
                     ORDER BY s."serialNumber"
                 ) AS "serialNumbers",
                 c."challanStatus",
@@ -358,9 +378,19 @@ export class RmsChallanRepository implements IRmsChallanRepository {
             const existingItems = await qr.manager.find(RmsChallanItemModel, {
                 where: { challanId: id }
             });
-            const currentSerials = await qr.manager.find(RmsSerialNumberModel, {
-                where: { challanId: id }
-            });
+            const currentSerials = await qr.query(`
+                SELECT s.*
+                FROM public.rms_serial_numbers s
+                WHERE s."challanId" = $1
+                   OR EXISTS (
+                        SELECT 1
+                        FROM public.rms_serial_events e
+                        WHERE e."serialId" = s.id
+                          AND e."referenceType" = 'CHALLAN'
+                          AND e."referenceId" = $1
+                   )
+                FOR UPDATE OF s
+            `, [id]) as RmsSerialNumberModel[];
             const existingChallan = await qr.manager.findOne(RmsChallanModel, { where: { id } });
             if (!existingChallan) throw new Error("Challan not found");
             const challanEvents = await qr.manager.find(RmsSerialEventModel, {

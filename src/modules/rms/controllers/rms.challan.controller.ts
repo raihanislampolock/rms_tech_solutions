@@ -459,6 +459,7 @@ export class RmsChallanController extends Controller {
 
                 { header: "Available Stock", key: "availableStock", width: 18 },
                 { header: "Delivered Quantity", key: "deliveredQuantity", width: 18 },
+                { header: "Serial Numbers", key: "serialNumbers", width: 40 },
 
                 { header: "Item Price", key: "itemPrice", width: 18 },
 
@@ -493,6 +494,9 @@ export class RmsChallanController extends Controller {
 
                     availableStock: row.availableStock ?? 0,
                     deliveredQuantity: row.deliveredQuantity ?? 0,
+                    serialNumbers: Array.isArray(row.serialNumbers)
+                        ? row.serialNumbers.join(", ")
+                        : "",
 
                     itemPrice: row.itemPrice ?? 0,
 
