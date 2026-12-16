@@ -18,6 +18,7 @@ export class RmsInvoiceController extends Controller {
         this.onPost("/api/rms/rms-invoice/create", [], this.auth.private, this.create);
         this.onGet("/api/rms/rms-invoice/load-from-quotation/:refNumber", [], this.auth.private, this.loadFromQuotation);
         this.onGet("/api/rms/rms-invoice/load-from-challan/:challanNumber", [], this.auth.private, this.createFromChallan);
+        this.onGet("/api/rms/rms-invoice/available-serials/:itemId", [], this.auth.private, this.getAvailableSerialNumbers);
         this.onGet("/api/rms/rms-invoice/all", [], this.auth.private, this.getAll);
         this.onGet("/api/rms/rms-invoice/edit/:id", [], this.auth.private, this.edit);
         this.onPut("/api/rms/rms-invoice/update/:id", [], this.auth.private, this.update);
@@ -72,7 +73,8 @@ export class RmsInvoiceController extends Controller {
                 companyEmail,
                 notes,
                 invoiceStatus,
-                taxAmount,
+                vatEnabled,
+                aitEnabled,
                 discountAmount,
                 items
             } = req.body;
@@ -94,7 +96,8 @@ export class RmsInvoiceController extends Controller {
                 companyEmail,
                 notes,
                 invoiceStatus,
-                taxAmount: taxAmount ? parseFloat(taxAmount) : 0,
+                vatEnabled: vatEnabled === true || vatEnabled === "true",
+                aitEnabled: aitEnabled === true || aitEnabled === "true",
                 discountAmount: discountAmount ? parseFloat(discountAmount) : 0,
                 createdBy,
                 items
@@ -109,7 +112,7 @@ export class RmsInvoiceController extends Controller {
             console.error(error);
             return resp.status(500).json({
                 status: false,
-                message: "Create failed",
+                message: error.message || "Create failed",
                 data: error.message
             });
         }
@@ -130,6 +133,38 @@ export class RmsInvoiceController extends Controller {
             return resp.status(500).json({
                 status: false,
                 message: error.message
+            });
+        }
+    }
+
+    public async getAvailableSerialNumbers(req: HttpRequest, resp: HttpResponse, next: NextFunc) {
+        try {
+            const itemId = Number(req.params.itemId);
+            const companyName = String(req.query.companyName || "").trim();
+            const challanId = req.query.challanId ? Number(req.query.challanId) : undefined;
+            const invoiceId = req.query.invoiceId ? Number(req.query.invoiceId) : undefined;
+
+            if (!Number.isInteger(itemId) || itemId <= 0 || !companyName ||
+                (challanId !== undefined && (!Number.isInteger(challanId) || challanId <= 0)) ||
+                (invoiceId !== undefined && (!Number.isInteger(invoiceId) || invoiceId <= 0))) {
+                return resp.status(400).json({
+                    status: false,
+                    message: "Valid item and customer information is required"
+                });
+            }
+
+            const serialNumbers = await this.rmsInvoiceService.getAvailableSerialNumbers(
+                itemId,
+                companyName,
+                challanId,
+                invoiceId
+            );
+            return resp.json({ status: true, serialNumbers });
+        } catch (error: any) {
+            console.error("Error loading invoice serial numbers:", error);
+            return resp.status(500).json({
+                status: false,
+                message: error.message || "Failed to load serial numbers"
             });
         }
     }
@@ -200,7 +235,8 @@ export class RmsInvoiceController extends Controller {
                 companyEmail,
                 notes,
                 invoiceStatus,
-                taxAmount,
+                vatEnabled,
+                aitEnabled,
                 discountAmount,
                 items
             } = req.body;
@@ -217,7 +253,8 @@ export class RmsInvoiceController extends Controller {
                     companyEmail,
                     notes,
                     invoiceStatus,
-                    taxAmount: taxAmount ? parseFloat(taxAmount) : 0,
+                    vatEnabled: vatEnabled === true || vatEnabled === "true",
+                    aitEnabled: aitEnabled === true || aitEnabled === "true",
                     discountAmount: discountAmount ? parseFloat(discountAmount) : 0,
                     updatedBy
                 },

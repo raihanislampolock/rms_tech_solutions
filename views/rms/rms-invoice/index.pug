@@ -454,6 +454,7 @@ block script
                 unitPrice: Number(row.unitPrice || 0),
                 totalPrice: Number(row.totalPrice || 0),
                 itemDiscountAmount: Number(row.itemDiscountAmount || 0),
+                serialNumbers: Array.isArray(row.serialNumbers) ? row.serialNumbers : [],
                 itemNotes: row.itemNotes
               });
             });
@@ -468,6 +469,13 @@ block script
               const totalGrossPrice = c.items.reduce((sum, i) => sum + (Number(i.totalPrice) || 0), 0);
               const totalItemDiscount = c.items.reduce((sum, i) => sum + (Number(i.itemDiscountAmount) || 0), 0);
               const format = (num) => Number(num || 0).toLocaleString();
+              const escapeInvoiceSerial = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+              })[character]);
 
               let statusBadge = 'badge-warning';
               if(c.invoiceStatus === 'paid' || c.invoiceStatus === 'delivered') statusBadge = 'badge-success';
@@ -530,6 +538,7 @@ block script
                         <th>Item Configuration Specifications</th>
                         <th>Warranty</th>
                         <th>Qty Issued</th>
+                        <th>Serial Numbers</th>
                         <th>Unit Price</th>
                         <th>Gross Total</th>
                         <th>Discount</th>
@@ -545,6 +554,7 @@ block script
                           <td>${i.itemConfigurations ?? '-'}</td>
                           <td>${i.warranty ?? '-'}</td>
                           <td style="font-weight: 700;">${i.deliveredQuantity ?? '0'}</td>
+                          <td>${(i.serialNumbers || []).map(escapeInvoiceSerial).join(', ') || '-'}</td>
                           <td style="font-weight: 700;">${format(i.unitPrice)}</td>
                           <td style="font-weight: 700; color: #065f46;">${format(i.totalPrice)}</td>
                           <td style="color: #991b1b;">${format(i.itemDiscountAmount)}</td>
@@ -554,6 +564,7 @@ block script
                       <tr style="background:#f1f5f9;">
                         <td colspan="5" style="text-align:right; font-weight: 700; color: #2d3748;">Aggregated Quantity:</td>
                         <td style="font-weight: 700; color: #2d3748;">${totalQty} Units</td>
+                        <td></td>
                         <td style="font-weight: 700; color: #2d3748;">${totalUnitPrice} BDT</td>
                         <td style="font-weight: 700; color: #065f46;">${totalGrossPrice} BDT</td>
                         <td style="font-weight: 700; color: #991b1b;">${totalItemDiscount} BDT</td>
@@ -727,13 +738,15 @@ block script
         const invoiceStatus = document.getElementById('invoiceStatus');
         const notes = document.getElementById('notes');
 
-        const taxAmount = document.getElementById('taxAmount');
+        const vatEnabled = document.getElementById('vatEnabled');
+        const aitEnabled = document.getElementById('aitEnabled');
         const discountAmount = document.getElementById('discountAmount');
 
         const subtotalInput = document.getElementById('subtotal');
         const grandTotalInput = document.getElementById('grandTotal');
         const grandTotalDisplay = document.getElementById('grandTotalDisplay');
-        const taxValueInput = document.getElementById('taxValue');
+        const vatValueInput = document.getElementById('vatValue');
+        const aitValueInput = document.getElementById('aitValue');
         const discountValueInput = document.getElementById('discountValue');
 
         // ========================
@@ -840,6 +853,52 @@ block script
         // HELPER FUNCTIONS
         // ========================
         const num = (value) => Number(value || 0);
+        const escapeInvoiceInput = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+
+        async function loadInvoiceSerialOptions(item) {
+            const requestedCompany = String(companyName?.value || '').trim();
+            if (!requestedCompany) {
+                item.availableSerialOptions = item.serialNumbers || [];
+                item.serialOptionsMessage = 'Enter the customer name to load available serial numbers.';
+                renderCart();
+                return;
+            }
+
+            const params = new URLSearchParams({ companyName: requestedCompany });
+            if (challanId?.value) params.set('challanId', challanId.value);
+            if (editMode && editId) params.set('invoiceId', String(editId));
+
+            try {
+                const response = await fetch(
+                    `/api/rms/rms-invoice/available-serials/${Number(item.itemId)}?${params.toString()}`
+                );
+                const result = await response.json();
+                if (!response.ok || !result.status) {
+                    throw new Error(result.message || 'Failed to load serial numbers');
+                }
+                if (String(companyName?.value || '').trim() !== requestedCompany) return;
+
+                const available = Array.isArray(result.serialNumbers) ? result.serialNumbers : [];
+                item.availableSerialOptions = Array.from(new Set([
+                    ...(item.serialNumbers || []),
+                    ...available
+                ]));
+                item.serialOptionsMessage = item.availableSerialOptions.length
+                    ? 'Select one serial number per unit.'
+                    : 'No available serial numbers were found for this customer and item.';
+            } catch (error) {
+                console.error('Failed to load invoice serial numbers:', error);
+                item.availableSerialOptions = item.serialNumbers || [];
+                item.serialOptionsMessage = 'Serial numbers could not be loaded. Please retry.';
+            }
+            renderCart();
+        }
 
         function setValue(el, value = '') {
             if (el) el.value = value;
@@ -917,13 +976,15 @@ block script
             setValue(itemDiscountPercentInput, '0');
             setValue(itemTotalInput, '0.00');
 
-            setValue(taxAmount, '0');
+            if (vatEnabled) vatEnabled.checked = false;
+            if (aitEnabled) aitEnabled.checked = false;
             setValue(discountAmount, '0');
 
             setValue(subtotalInput, '0.00');
             setValue(grandTotalInput, '0.00');
 
-            if (taxValueInput) taxValueInput.value = '0.00';
+            if (vatValueInput) vatValueInput.value = '0.00';
+            if (aitValueInput) aitValueInput.value = '0.00';
             if (discountValueInput) discountValueInput.value = '0.00';
             if (grandTotalDisplay) grandTotalDisplay.textContent = '0.00';
 
@@ -976,10 +1037,12 @@ block script
                 itemDiscountPercent,
                 itemDiscountAmount,
                 totalPrice,
+                serialNumbers: [],
                 notes: ''
             });
 
             renderCart();
+            loadInvoiceSerialOptions(cart[cart.length - 1]);
             calculateTotals();
 
             $('#itemSelect').val(null).trigger('change');
@@ -1033,6 +1096,10 @@ block script
                 return; // no calculation needed
             }
 
+            if (e.target.classList.contains('serialNumbersSelect')) {
+                return;
+            }
+
             // ========================
             // RECALCULATE ONLY DATA
             // ========================
@@ -1067,6 +1134,18 @@ block script
             calculateTotals();
         });
 
+        $(document).on('change', '.serialNumbersSelect', function () {
+            const item = cart[Number(this.dataset.index)];
+            if (item) {
+                item.serialNumbers = Array.from(this.selectedOptions)
+                    .map(option => option.value);
+            }
+        });
+
+        companyName?.addEventListener('change', function () {
+            cart.forEach(item => loadInvoiceSerialOptions(item));
+        });
+
         // ========================
         // RENDER CART
         // ========================
@@ -1074,12 +1153,13 @@ block script
             const tbody = document.querySelector('#itemTable tbody');
             if (!tbody) return;
 
+            $(tbody).find('.serialNumbersSelect.select2-hidden-accessible').select2('destroy');
             tbody.innerHTML = '';
 
             if (!cart.length) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center">
+                        <td colspan="11" class="text-center">
                             No item added yet.
                         </td>
                     </tr>
@@ -1108,6 +1188,21 @@ block script
                                 min="1"
                                 value="${Number(item.quantity || 1)}"
                             >
+                        </td>
+
+                        <!-- Required physical serial numbers -->
+                        <td style="min-width:220px;">
+                            <select
+                                class="form-control serialNumbersSelect"
+                                data-index="${i}"
+                                multiple
+                            >
+                                ${(item.availableSerialOptions || []).map(serialNumber => `
+                                    <option value="${escapeInvoiceInput(serialNumber)}" ${(item.serialNumbers || []).includes(serialNumber) ? 'selected' : ''}>${escapeInvoiceInput(serialNumber)}</option>
+                                `).join('')}
+                            </select>
+                            <small class="form-text text-muted">${item.serialOptionsMessage || 'Enter the customer name to load available serial numbers.'}</small>
+                            <small class="form-text text-muted">Search and select exactly one serial number per unit.</small>
                         </td>
 
                         <!-- Unit Price (editable) -->
@@ -1168,6 +1263,13 @@ block script
                     </tr>
                 `);
             });
+
+            $(tbody).find('.serialNumbersSelect').select2({
+                placeholder: 'Search available serial numbers',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#add-edit-invoice-modal')
+            });
         }
 
         // ========================
@@ -1188,26 +1290,31 @@ block script
                 }
             });
 
-            const taxPercent = num(taxAmount?.value);
             const discountPercent = num(discountAmount?.value);
 
-            // TAX on full subtotal
-            const taxValue = subtotal * taxPercent / 100;
+            const vatValue = vatEnabled?.checked
+                ? Number((subtotal * 0.10).toFixed(2))
+                : 0;
+            const aitValue = aitEnabled?.checked
+                ? Number((subtotal * 0.05).toFixed(2))
+                : 0;
 
             // OVERALL DISCOUNT only on eligible items
             const discountValue = discountEligibleSubtotal * discountPercent / 100;
 
-            const grandTotal = subtotal + taxValue - discountValue;
+            const grandTotal = subtotal + vatValue + aitValue - discountValue;
 
             setValue(subtotalInput, subtotal.toFixed(2));
 
-            if (taxValueInput) taxValueInput.value = taxValue.toFixed(2);
+            if (vatValueInput) vatValueInput.value = vatValue.toFixed(2);
+            if (aitValueInput) aitValueInput.value = aitValue.toFixed(2);
             if (discountValueInput) discountValueInput.value = discountValue.toFixed(2);
             if (grandTotalDisplay) grandTotalDisplay.textContent = grandTotal.toFixed(2);
             if (grandTotalInput) grandTotalInput.value = grandTotal.toFixed(2);
         }
 
-        taxAmount?.addEventListener('input', calculateTotals);
+        vatEnabled?.addEventListener('change', calculateTotals);
+        aitEnabled?.addEventListener('change', calculateTotals);
         discountAmount?.addEventListener('input', calculateTotals);
 
         // ========================
@@ -1225,9 +1332,6 @@ block script
             const subtotal = Number(subtotalInput?.value || 0);
             const grandTotal = Number(grandTotalInput?.value || 0);
 
-            const taxPercent =
-                Number(taxAmount?.value || 0);
-
             const discountPercent =
                 Number(discountAmount?.value || 0);
 
@@ -1244,14 +1348,31 @@ block script
             });
 
             // ========================
-            // FINAL TAX / DISCOUNT
-            // ========================
-            const taxValue =
-                subtotal * taxPercent / 100;
-
             const discountValue =
                 discountEligibleSubtotal *
                 discountPercent / 100;
+
+            document.querySelectorAll('.serialNumbersSelect').forEach(select => {
+                const item = cart[Number(select.dataset.index)];
+                if (item) {
+                    item.serialNumbers = Array.from(select.selectedOptions)
+                        .map(option => option.value);
+                }
+            });
+
+            for (const item of cart) {
+                const serialNumbers = Array.isArray(item.serialNumbers)
+                    ? item.serialNumbers.map(value => String(value).trim()).filter(Boolean)
+                    : [];
+                if (serialNumbers.length !== Number(item.quantity) ||
+                    new Set(serialNumbers).size !== serialNumbers.length) {
+                    return swal(
+                        "Required",
+                        `Enter exactly ${Number(item.quantity)} unique serial numbers for ${item.itemName}`,
+                        "warning"
+                    );
+                }
+            }
 
             // Build payload according to your controller
             const payload = {
@@ -1266,8 +1387,8 @@ block script
                 invoiceStatus: invoiceStatus.value,
                 notes: notes.value?.trim(),
 
-                // Controller expects these exact names
-                taxAmount: taxValue,
+                vatEnabled: Boolean(vatEnabled?.checked),
+                aitEnabled: Boolean(aitEnabled?.checked),
                 discountAmount: discountValue,
                 totalAmount: subtotal,
 
@@ -1281,6 +1402,7 @@ block script
                     quantity: Number(item.quantity),
                     unitPrice: Number(item.unitPrice),
                     totalPrice: Number(item.totalPrice),
+                    serialNumbers: item.serialNumbers || [],
 
                     // Optional fields
                     itemDiscountPercent: Number(item.itemDiscountPercent || 0),
@@ -1448,16 +1570,8 @@ block script
 
                 setValue(discountAmount, discountPercent.toFixed(2));
 
-                // ========================
-                // TAX PERCENT
-                // ========================
-                const taxValue = Number(invoice.taxAmount || 0);
-                const taxPercent =
-                    subtotal > 0
-                        ? (taxValue / subtotal) * 100
-                        : 0;
-
-                setValue(taxAmount, taxPercent.toFixed(2));
+                if (vatEnabled) vatEnabled.checked = Boolean(invoice.vatEnabled);
+                if (aitEnabled) aitEnabled.checked = Boolean(invoice.aitEnabled);
 
                 // Load items into cart
                 cart = (invoice.items || []).map(item => {
@@ -1484,6 +1598,12 @@ block script
                             item.totalPrice ||
                             (gross - itemDiscountAmount)
                         ),
+                        serialNumbers: Array.isArray(item.serialNumbers)
+                            ? item.serialNumbers
+                            : [],
+                        availableSerialOptions: Array.isArray(item.serialNumbers)
+                            ? item.serialNumbers
+                            : [],
                         // Repository returns itemNotes
                         notes: item.itemNotes || item.notes || '',
                         warranty: item.warranty || ''
@@ -1492,6 +1612,7 @@ block script
 
                 // Render
                 renderCart();
+                cart.forEach(item => loadInvoiceSerialOptions(item));
                 calculateTotals();
 
                 // Open modal manually
@@ -1586,16 +1707,8 @@ block script
             }
 
             // ========================
-            // TAX / DISCOUNT
+            // DISCOUNT
             // ========================
-            if (taxAmount) {
-                taxAmount.value = Number(
-                    quotation.taxPercent ||
-                    quotation.taxAmount ||
-                    0
-                ).toString();
-            }
-
             if (discountAmount) {
                 discountAmount.value = Number(
                     quotation.discountPercent ||
@@ -1644,6 +1757,8 @@ block script
                     itemDiscountPercent: itemDiscountPercent,
                     itemDiscountAmount: Number(itemDiscountAmount || 0),
                     totalPrice: Number(totalPrice || 0),
+                    serialNumbers: [],
+                    availableSerialOptions: [],
                     notes: item.notes || '',
                     warranty: item.warranty || ''
                 };
@@ -1653,6 +1768,7 @@ block script
             // RENDER + CALCULATE
             // ========================
             renderCart();
+            cart.forEach(item => loadInvoiceSerialOptions(item));
             calculateTotals();
 
             // ========================
@@ -1760,15 +1876,7 @@ block script
                 notes.value = challan.notes || '';
             }
 
-            // Tax / Discount
-            if (taxAmount) {
-                taxAmount.value = Number(
-                    challan.taxPercent ||
-                    challan.taxAmount ||
-                    0
-                ).toString();
-            }
-
+            // Discount
             if (discountAmount) {
                 discountAmount.value = Number(
                     challan.discountPercent ||
@@ -1818,6 +1926,12 @@ block script
                     itemDiscountPercent,
                     itemDiscountAmount: Number(itemDiscountAmount || 0),
                     totalPrice: Number(totalPrice || 0),
+                    serialNumbers: Array.isArray(item.serialNumbers)
+                        ? item.serialNumbers
+                        : [],
+                    availableSerialOptions: Array.isArray(item.serialNumbers)
+                        ? item.serialNumbers
+                        : [],
                     notes: item.notes || '',
                     warranty: item.warranty || ''
                 };

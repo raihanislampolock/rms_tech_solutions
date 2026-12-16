@@ -10,6 +10,7 @@ export interface IRmsInvoiceItem {
     quantity: number;
     unitPrice: number;
     totalPrice: number;
+    serialNumbers?: string[];
     itemDiscountAmount?: number;
     notes?: string;
     createdBy?: string;
@@ -28,6 +29,10 @@ export interface IRmsInvoice {
     invoiceStatus: "pending" | "paid" | "cancelled";
     totalAmount?: number;
     taxAmount?: number;
+    vatEnabled?: boolean;
+    aitEnabled?: boolean;
+    vatAmount?: number;
+    aitAmount?: number;
     discountAmount?: number;
     grandTotal?: number;
     username?: string;
@@ -64,4 +69,11 @@ export interface IRmsInvoiceRepository {
     getDataByQuotationId(refNumber: string): Promise<any>;
 
     getDataByChallanNumber(challanNumber: string): Promise<any>;
+
+    getAvailableSerialNumbers(
+        itemId: number,
+        companyName: string,
+        challanId?: number,
+        invoiceId?: number
+    ): Promise<string[]>;
 }

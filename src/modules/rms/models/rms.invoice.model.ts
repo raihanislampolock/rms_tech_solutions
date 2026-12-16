@@ -34,6 +34,18 @@ export class RmsInvoiceModel {
     @Column({ type: "decimal", precision: 10, scale: 2, nullable: true })
     taxAmount?: number;
 
+    @Column({ type: "boolean", default: false })
+    vatEnabled!: boolean;
+
+    @Column({ type: "boolean", default: false })
+    aitEnabled!: boolean;
+
+    @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+    vatAmount!: number;
+
+    @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
+    aitAmount!: number;
+
     @Column({ type: "decimal", precision: 10, scale: 2, nullable: true })
     discountAmount?: number;
 

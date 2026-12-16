@@ -11,6 +11,22 @@ import { DeepPartial, EntityManager } from "typeorm";
 import { RmsSerialNumberModel } from "../models/rms.serial-number.model";
 import { RmsSerialEventModel } from "../models/rms.serial-event.model";
 
+const normalizeInvoiceSerialNumbers = (
+    serialNumbers: unknown,
+    quantity: number,
+    itemId: number
+): string[] => {
+    const normalized = Array.isArray(serialNumbers)
+        ? serialNumbers.map(value => String(value ?? "").trim()).filter(Boolean)
+        : [];
+    if (normalized.length !== quantity || new Set(normalized).size !== quantity) {
+        throw new Error(`Item ${itemId} requires exactly ${quantity} unique serial numbers`);
+    }
+    return normalized;
+};
+
+const roundInvoiceCurrency = (amount: number): number => Number(amount.toFixed(2));
+
 export class RmsInvoiceRepository implements IRmsInvoiceRepository {
 
     private invoiceRepo = AppDataSource.getRepository(RmsInvoiceModel);
@@ -19,7 +35,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
     // ✅ CREATE (Parent + Items)
     public async create(
         data: Partial<IRmsInvoice>,
-        updateStock: boolean = false
+        _updateStock: boolean = false
     ): Promise<IRmsInvoice> {
         const qr = AppDataSource.createQueryRunner();
 
@@ -27,6 +43,14 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
         await qr.startTransaction();
 
         try {
+            const vatEnabled = data.vatEnabled === true;
+            const aitEnabled = data.aitEnabled === true;
+            const subtotal = (data.items || []).reduce((sum, item) => {
+                const gross = Number(item.quantity || 0) * Number(item.unitPrice || 0);
+                const itemDiscount = Number(item.itemDiscountAmount || 0);
+                return sum + roundInvoiceCurrency(Math.max(0, gross - itemDiscount));
+            }, 0);
+            const taxes = this.calculateTaxAmounts(subtotal, vatEnabled, aitEnabled);
             // ========================
             // 1. CREATE INVOICE HEADER
             // ========================
@@ -42,13 +66,13 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 companyEmail: data.companyEmail ?? undefined,
                 notes: data.notes ?? undefined,
                 invoiceStatus: data.invoiceStatus ?? 'pending',
-                taxAmount: Number(data.taxAmount || 0),
+                vatEnabled,
+                aitEnabled,
+                vatAmount: taxes.vatAmount,
+                aitAmount: taxes.aitAmount,
+                taxAmount: taxes.taxAmount,
                 discountAmount: Number(data.discountAmount || 0),
-
-                // Support both totalAmount and grandTotal
-                totalAmount: Number(
-                    data.totalAmount || data.grandTotal || 0
-                ),
+                totalAmount: subtotal,
 
                 createdBy: data.createdBy
             };
@@ -67,9 +91,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
             // 2. HANDLE ITEMS + STOCK
             // ========================
             const savedItems: IRmsInvoiceItem[] = [];
-            const stockRepo = qr.manager.getRepository(
-                RmsItemStockModel
-            );
+            const submittedSerialNumbers = new Set<string>();
 
             if (data.items && data.items.length > 0) {
                 for (const item of data.items) {
@@ -87,30 +109,16 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                             `Invalid quantity for item ${item.itemId}`
                         );
                     }
-
-                    // ========================
-                    // STOCK CHECK (OPTIONAL)
-                    // ========================
-                    let stock: RmsItemStockModel | null = null;
-
-                    if (updateStock) {
-                        stock = await stockRepo.findOne({
-                            where: {
-                                itemId: Number(item.itemId)
-                            }
-                        });
-
-                        if (!stock) {
-                            throw new Error(
-                                `Stock not found for item ${item.itemId}`
-                            );
+                    const serialNumbers = normalizeInvoiceSerialNumbers(
+                        item.serialNumbers,
+                        qty,
+                        Number(item.itemId)
+                    );
+                    for (const serialNumber of serialNumbers) {
+                        if (submittedSerialNumbers.has(serialNumber)) {
+                            throw new Error(`Duplicate serial number in invoice: ${serialNumber}`);
                         }
-
-                        if (stock.availableQuantity < qty) {
-                            throw new Error(
-                                `Not enough stock for item ${item.itemId}. Available: ${stock.availableQuantity}, Required: ${qty}`
-                            );
-                        }
+                        submittedSerialNumbers.add(serialNumber);
                     }
 
                     // ========================
@@ -132,7 +140,10 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                         itemId: Number(item.itemId),
                         quantity: qty,
                         unitPrice: Number(item.unitPrice || 0),
-                        totalPrice: Number(item.totalPrice || 0),
+                        totalPrice: roundInvoiceCurrency(Math.max(
+                            0,
+                            qty * Number(item.unitPrice || 0) - Number(item.itemDiscountAmount || 0)
+                        )),
                         warranty: warrantyRows[0]?.warranty || null,
                         itemDiscountAmount: Number(
                             item.itemDiscountAmount || 0
@@ -157,23 +168,14 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                         itemId: Number(item.itemId),
                         quantity: qty,
                         unitPrice: Number(item.unitPrice || 0),
-                        totalPrice: Number(item.totalPrice || 0),
+                        totalPrice: Number(itemData.totalPrice || 0),
+                        serialNumbers,
                         warranty: itemData.warranty || "",
                         itemDiscountAmount: Number(
                             item.itemDiscountAmount || 0
                         ),
                         notes: item.notes ?? undefined
                     });
-
-                    // ========================
-                    // STOCK OUT (OPTIONAL)
-                    // ========================
-                    if (updateStock && stock) {
-                        stock.onHandQuantity -= qty;
-                        stock.availableQuantity -= qty;
-
-                        await stockRepo.save(stock);
-                    }
 
                     if (String(data.invoiceStatus || "").toLowerCase() !== "cancelled") {
                         await this.linkInvoiceSerials(
@@ -182,6 +184,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                             data.challanId ? Number(data.challanId) : undefined,
                             Number(item.itemId),
                             qty,
+                            serialNumbers,
                             data.companyName || "",
                             data.createdBy
                         );
@@ -252,6 +255,17 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 COALESCE(ii.warranty, it.warranty) AS warranty,
                 i."discountAmount",
                 i."taxAmount",
+                i."vatEnabled",
+                i."aitEnabled",
+                i."vatAmount",
+                i."aitAmount",
+                ARRAY(
+                    SELECT s."serialNumber"
+                    FROM public.rms_serial_numbers s
+                    WHERE s."invoiceId" = i.id
+                      AND s."itemId" = ii."itemId"
+                    ORDER BY s."serialNumber"
+                ) AS "serialNumbers",
                 (
                     SUM(ii."totalPrice") OVER (PARTITION BY i.id)
                     - COALESCE(i."discountAmount", 0)
@@ -282,6 +296,10 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 i.notes,
                 i."discountAmount",
                 i."taxAmount",
+                i."vatEnabled",
+                i."aitEnabled",
+                i."vatAmount",
+                i."aitAmount",
                 i."createdAt",
                 i."updatedAt",
                 ii."itemId",
@@ -340,6 +358,10 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 i."invoiceStatus",
                 i.notes as "invoiceNotes",
                 i."taxAmount",
+                i."vatEnabled",
+                i."aitEnabled",
+                i."vatAmount",
+                i."aitAmount",
                 i."discountAmount",
                 i."challanId",
                 ii."itemId",
@@ -348,6 +370,13 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 ii."totalPrice",
                 ii."itemDiscountAmount",
                 COALESCE(ii.warranty, it.warranty) AS warranty,
+                ARRAY(
+                    SELECT s."serialNumber"
+                    FROM public.rms_serial_numbers s
+                    WHERE s."invoiceId" = i.id
+                      AND s."itemId" = ii."itemId"
+                    ORDER BY s."serialNumber"
+                ) AS "serialNumbers",
                 ii.notes as "itemNotes",
                 it."itemName",
                 it."itemType",
@@ -379,6 +408,10 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
             invoiceStatus: result[0].invoiceStatus,
             invoiceNotes: result[0].invoiceNotes,
             taxAmount: result[0].taxAmount,
+            vatEnabled: result[0].vatEnabled,
+            aitEnabled: result[0].aitEnabled,
+            vatAmount: result[0].vatAmount,
+            aitAmount: result[0].aitAmount,
             discountAmount: result[0].discountAmount,
             createdAt: result[0].createdAt,
             updatedAt: result[0].updatedAt,
@@ -401,6 +434,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                     unitPrice: row.unitPrice,
                     totalPrice: row.totalPrice,
                     itemDiscountAmount: row.itemDiscountAmount,
+                    serialNumbers: row.serialNumbers || [],
                     itemDiscountPercent: row.itemDiscountPercent,
                     itemNotes: row.itemNotes
                 });
@@ -421,40 +455,112 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
         await qr.startTransaction();
 
         try {
-            const previousSerials = await qr.manager.find(RmsSerialNumberModel, {
-                where: { invoiceId: id }
-            });
+            const invoiceRows = await qr.query(
+                `SELECT id FROM public.rms_invoices WHERE id = $1 FOR UPDATE`,
+                [id]
+            );
+            if (!invoiceRows.length) {
+                throw new Error("Invoice not found");
+            }
+            const previousSerialItems = await qr.query(`
+                SELECT DISTINCT "itemId"
+                FROM public.rms_serial_numbers
+                WHERE "invoiceId" = $1
+            `, [id]);
+            const stockItemIds = Array.from(new Set([
+                ...previousSerialItems.map((row: { itemId: number }) => Number(row.itemId)),
+                ...items.map(item => Number(item.itemId))
+            ])).filter(itemId => itemId > 0).sort((a, b) => a - b);
+            if (stockItemIds.length) {
+                await qr.query(`
+                    SELECT "itemId"
+                    FROM public.rms_item_stocks
+                    WHERE "itemId" = ANY($1::int[])
+                    ORDER BY "itemId"
+                    FOR UPDATE
+                `, [stockItemIds]);
+            }
+            const previousSerials = await qr.query(`
+                SELECT *
+                FROM public.rms_serial_numbers
+                WHERE "invoiceId" = $1
+                ORDER BY "itemId", id
+                FOR UPDATE
+            `, [id]) as RmsSerialNumberModel[];
+            const releasedDirectSerials = new Map<number, number>();
             for (const serial of previousSerials) {
+                const wasDirectStockOut = serial.status === "DELIVERED" && !serial.challanId;
                 serial.invoiceId = null;
+                if (wasDirectStockOut) {
+                    serial.status = "IN_STOCK";
+                    serial.customerName = null;
+                    releasedDirectSerials.set(
+                        serial.itemId,
+                        (releasedDirectSerials.get(serial.itemId) || 0) + 1
+                    );
+                }
                 await qr.manager.save(RmsSerialNumberModel, serial);
                 await qr.manager.save(RmsSerialEventModel, {
                     serialId: serial.id,
                     itemId: serial.itemId,
-                    eventType: String(data.invoiceStatus || "").toLowerCase() === "cancelled"
-                        ? "INVOICE_CANCELLED"
-                        : "INVOICE_REVISED",
+                    eventType: wasDirectStockOut
+                        ? "INVOICE_STOCK_RELEASED"
+                        : String(data.invoiceStatus || "").toLowerCase() === "cancelled"
+                            ? "INVOICE_CANCELLED"
+                            : "INVOICE_REVISED",
                     referenceType: "INVOICE",
                     referenceId: id,
-                    note: String(data.invoiceStatus || "").toLowerCase() === "cancelled"
-                        ? "Invoice cancelled; serial remains delivered"
-                        : "Invoice serial assignment revised",
+                    note: wasDirectStockOut
+                        ? "Invoice revised or cancelled; serial returned to stock"
+                        : String(data.invoiceStatus || "").toLowerCase() === "cancelled"
+                            ? "Invoice cancelled; serial remains delivered"
+                            : "Invoice serial assignment revised",
                     createdBy: data.updatedBy
                 });
+            }
+            for (const [itemId, quantity] of releasedDirectSerials) {
+                const stock = await qr.manager.findOne(RmsItemStockModel, {
+                    where: { itemId },
+                    lock: { mode: "pessimistic_write" },
+                    loadEagerRelations: false
+                });
+                if (!stock) {
+                    throw new Error(`Stock not found for item ${itemId} while releasing invoice serials`);
+                }
+                stock.onHandQuantity = Number(stock.onHandQuantity || 0) + quantity;
+                stock.availableQuantity = Number(stock.availableQuantity || 0) + quantity;
+                await qr.manager.save(RmsItemStockModel, stock);
             }
 
             // Calculate totals and preserve line discounts
             let totalAmount = 0;
+            const vatEnabled = data.vatEnabled === true;
+            const aitEnabled = data.aitEnabled === true;
+            const submittedSerialNumbers = new Set<string>();
 
             items.forEach(item => {
                 const quantity = Number(item.quantity || 0);
                 const unitPrice = Number(item.unitPrice || 0);
                 const itemDiscountAmount = Number(item.itemDiscountAmount || 0);
 
-                item.totalPrice = quantity * unitPrice - itemDiscountAmount;
-                if (item.totalPrice < 0) item.totalPrice = 0;
+                item.totalPrice = roundInvoiceCurrency(
+                    Math.max(0, quantity * unitPrice - itemDiscountAmount)
+                );
 
                 totalAmount += item.totalPrice;
+                const serialNumbers = normalizeInvoiceSerialNumbers(
+                    item.serialNumbers,
+                    quantity,
+                    Number(item.itemId)
+                );
+                for (const serialNumber of serialNumbers) {
+                    if (submittedSerialNumbers.has(serialNumber)) {
+                        throw new Error(`Duplicate serial number in invoice: ${serialNumber}`);
+                    }
+                    submittedSerialNumbers.add(serialNumber);
+                }
             });
+            const taxes = this.calculateTaxAmounts(totalAmount, vatEnabled, aitEnabled);
 
             // Update invoice
             await qr.manager.update(RmsInvoiceModel, id, {
@@ -466,7 +572,11 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 notes: data.notes,
                 invoiceStatus: data.invoiceStatus,
                 totalAmount,
-                taxAmount: data.taxAmount ?? 0,
+                vatEnabled,
+                aitEnabled,
+                vatAmount: taxes.vatAmount,
+                aitAmount: taxes.aitAmount,
+                taxAmount: taxes.taxAmount,
                 discountAmount: data.discountAmount ?? 0,
                 updatedBy: data.updatedBy
             });
@@ -507,6 +617,7 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                         data.challanId ? Number(data.challanId) : undefined,
                         Number(item.itemId),
                         Number(item.quantity || 0),
+                        item.serialNumbers || [],
                         data.companyName || "",
                         data.updatedBy,
                         "INVOICE_UPDATED"
@@ -529,6 +640,34 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
 
 
     // ✅ GET DATA BY QUOTATION ID
+    public async getAvailableSerialNumbers(
+        itemId: number,
+        companyName: string,
+        challanId?: number,
+        invoiceId?: number
+    ): Promise<string[]> {
+        const rows = await AppDataSource.query(`
+            SELECT s."serialNumber"
+            FROM public.rms_serial_numbers s
+            WHERE s."itemId" = $1
+              AND (
+                    ($3::int IS NOT NULL
+                        AND s.status = 'DELIVERED'
+                        AND s."challanId" = $3
+                        AND s."customerName" = $2)
+                    OR
+                    ($3::int IS NULL
+                        AND (
+                            s.status = 'IN_STOCK'
+                            OR (s.status = 'DELIVERED' AND s."customerName" = $2)
+                        ))
+              )
+              AND (s."invoiceId" IS NULL OR s."invoiceId" = $4)
+            ORDER BY s."serialNumber"
+        `, [itemId, companyName, challanId || null, invoiceId || null]);
+        return rows.map((row: { serialNumber: string }) => row.serialNumber);
+    }
+
     public async getDataByQuotationId(refNumber: string): Promise<any> {
         const query = `
             SELECT
@@ -580,7 +719,16 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
                 i."itemType",
                 i."itemConfigurations",
                 COALESCE(ci.warranty, i.warranty) AS warranty,
-                COALESCE(rs."availableQuantity", 0) AS "availableStock"
+                COALESCE(rs."availableQuantity", 0) AS "availableStock",
+                ARRAY(
+                    SELECT s."serialNumber"
+                    FROM public.rms_serial_numbers s
+                    WHERE s."challanId" = c.id
+                      AND s."itemId" = ci."itemId"
+                      AND s.status = 'DELIVERED'
+                      AND s."invoiceId" IS NULL
+                    ORDER BY s."serialNumber"
+                ) AS "serialNumbers"
                 from public.rms_challans c
                 left join public.rms_challan_items ci on c.id = ci."challanId"
                 left join public.rms_items i on ci."itemId" = i.id
@@ -598,38 +746,91 @@ export class RmsInvoiceRepository implements IRmsInvoiceRepository {
         challanId: number | undefined,
         itemId: number,
         quantity: number,
+        serialNumbers: string[],
         customerName: string,
         createdBy?: string,
         eventType = "INVOICE_ISSUED"
     ): Promise<void> {
-        if (!challanId) return;
+        const normalized = normalizeInvoiceSerialNumbers(serialNumbers, quantity, itemId);
+        const stock = challanId
+            ? null
+            : await manager.findOne(RmsItemStockModel, {
+                where: { itemId },
+                lock: { mode: "pessimistic_write" },
+                loadEagerRelations: false
+            });
         const serials = await manager.query(
             `SELECT * FROM public.rms_serial_numbers
-             WHERE "challanId" = $1 AND "itemId" = $2 AND status = 'DELIVERED'
+             WHERE "serialNumber" = ANY($1::varchar[])
+               AND "itemId" = $2
                AND ("invoiceId" IS NULL OR "invoiceId" = $3)
-               AND "customerName" = $4
+               AND (
+                    ($5::int IS NOT NULL
+                        AND status = 'DELIVERED'
+                        AND "challanId" = $5
+                        AND "customerName" = $4)
+                    OR
+                    ($5::int IS NULL
+                        AND (
+                            status = 'IN_STOCK'
+                            OR (status = 'DELIVERED' AND "customerName" = $4)
+                        ))
+               )
              ORDER BY id
-             LIMIT $5
              FOR UPDATE`,
-            [challanId, itemId, invoiceId, customerName, quantity]
+            [normalized, itemId, invoiceId, customerName, challanId || null]
         );
         if (serials.length !== quantity) {
-            throw new Error(`Challan ${challanId} does not have ${quantity} unassigned delivered serials for item ${itemId}`);
+            throw new Error(`Selected serial numbers are not available for item ${itemId} and this customer`);
+        }
+        const stockOutCount = serials.filter(
+            (serial: RmsSerialNumberModel) => serial.status === "IN_STOCK"
+        ).length;
+        if (stockOutCount > 0) {
+            if (!stock ||
+                Number(stock.availableQuantity || 0) < stockOutCount ||
+                Number(stock.onHandQuantity || 0) < stockOutCount) {
+                throw new Error(`Not enough stock to invoice the selected serial numbers for item ${itemId}`);
+            }
+            stock.availableQuantity = Number(stock.availableQuantity || 0) - stockOutCount;
+            stock.onHandQuantity = Number(stock.onHandQuantity || 0) - stockOutCount;
+            await manager.save(RmsItemStockModel, stock);
         }
         for (const serialRow of serials) {
             const serial = serialRow as RmsSerialNumberModel;
+            const wasInStock = serial.status === "IN_STOCK";
             serial.invoiceId = invoiceId;
             serial.customerName = customerName;
+            if (wasInStock) {
+                serial.status = "DELIVERED";
+                serial.challanId = null;
+            }
             await manager.save(RmsSerialNumberModel, serial);
             await manager.save(RmsSerialEventModel, {
                 serialId: serial.id,
                 itemId: serial.itemId,
-                eventType,
+                eventType: wasInStock ? "INVOICE_STOCK_OUT" : eventType,
                 referenceType: "INVOICE",
                 referenceId: invoiceId,
-                note: `Invoiced to ${customerName || "customer"}`,
+                note: wasInStock
+                    ? `Direct invoice stock out to ${customerName || "customer"}`
+                    : `Invoiced to ${customerName || "customer"}`,
                 createdBy
             });
         }
+    }
+
+    private calculateTaxAmounts(
+        subtotal: number,
+        vatEnabled: boolean,
+        aitEnabled: boolean
+    ): { vatAmount: number; aitAmount: number; taxAmount: number } {
+        const vatAmount = vatEnabled ? roundInvoiceCurrency(subtotal * 0.10) : 0;
+        const aitAmount = aitEnabled ? roundInvoiceCurrency(subtotal * 0.05) : 0;
+        return {
+            vatAmount,
+            aitAmount,
+            taxAmount: roundInvoiceCurrency(vatAmount + aitAmount)
+        };
     }
 }

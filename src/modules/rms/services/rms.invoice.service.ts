@@ -100,7 +100,7 @@ export class RmsInvoiceService {
                 itemModel: item.itemModel,
                 itemConfigurations: item.itemConfigurations,
                 warranty: item.warranty || "",
-                unitPrice: item.rmsPrice,
+                unitPrice: item.itemPrice,
                 quotationQuantity: Number(item.quarterly || 0),
                 availableStock: Number(item.availableStock || 0),
                 notes: ''
@@ -133,12 +133,27 @@ export class RmsInvoiceService {
                 itemModel: item.itemModel,
                 itemConfigurations: item.itemConfigurations,
                 warranty: item.warranty || "",
-                unitPrice: item.rmsPrice,
+                unitPrice: item.itemPrice,
                 deliveredQuantity: Number(item.deliveredQuantity || 0),
                 availableStock: Number(item.availableStock || 0),
+                serialNumbers: item.serialNumbers || [],
                 notes: ''
             }))
         };
+    }
+
+    public async getAvailableSerialNumbers(
+        itemId: number,
+        companyName: string,
+        challanId?: number,
+        invoiceId?: number
+    ): Promise<string[]> {
+        return this.rmsInvoiceRepository.getAvailableSerialNumbers(
+            itemId,
+            companyName,
+            challanId,
+            invoiceId
+        );
     }
 
     // ✅ GENERATE INVOICE NUMBER
@@ -196,267 +211,611 @@ export class RmsInvoiceService {
         }
     }
 
-    // ✅ GENERATE PDF
-    public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer }> {
-
+   public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer }> {
         try {
-            const invoice = await this.edit(id); // Assumes this method exists in your class
-            if (!invoice) throw new Error("Invoice not found");
+            const invoice = await this.edit(id);
+            if (!invoice) {
+                throw new Error("Invoice not found");
+            }
 
             const items = invoice.items || [];
             const pdfDoc = await PDFDocument.create();
 
-            // Load Assets
-            const headerImageBytes = fs.readFileSync('src/public/dist/img/header.png');
-            const footerImageBytes = fs.readFileSync('src/public/dist/img/footer.png');
-            const signatureBytes = fs.readFileSync('src/public/dist/img/rms-sig.png');
-            const headerImage = await pdfDoc.embedPng(headerImageBytes);
-            const footerImage = await pdfDoc.embedPng(footerImageBytes);
-            const signatureImage = await pdfDoc.embedPng(signatureBytes);
-
-
+            // =====================================
+            // FONTS
+            // =====================================
             const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-            const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+            const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-            // Constants & Styling
-            const pageWidth = 595;
-            const pageHeight = 842;
-            const margin = 50;
-            const accentColor = rgb(0.01, 0.27, 0.58); // Professional Navy Blue
-            const lightGray = rgb(0.96, 0.96, 0.98);
-            const borderGray = rgb(0.85, 0.85, 0.85);
+            // =====================================
+            // BRANDING IMAGES
+            // =====================================
+            const headerImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/header.png")
+            );
+            const footerImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/footer.png")
+            );
+            const sealImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/sillrms.png")
+            );
+            const signatureImage = await pdfDoc.embedPng(
+                fs.readFileSync("src/public/dist/img/masud.png")
+            );
+
+            // =====================================
+            // PAGE CONFIGURATION
+            // =====================================
+            const pageWidth = 595.28;
+            const pageHeight = 841.89;
+            const margin = 40;
+            const contentWidth = pageWidth - margin * 2;
+
+            const HEADER_HEIGHT = 85;
+            const FOOTER_HEIGHT = 45;
+            const TOP_START = pageHeight - HEADER_HEIGHT - 22;
+            const BOTTOM_LIMIT = FOOTER_HEIGHT + 16;
+            const SUMMARY_AND_SIG_RESERVED = 215;
+
+            // =====================================
+            // BRAND COLORS
+            // =====================================
+            const brandDark = rgb(0.16, 0.08, 0.04);
+            const brandGold = rgb(1.0, 0.753, 0.0);
+            const brandGoldSoft = rgb(1.0, 0.973, 0.89);
+
+            const textPrimary = rgb(0.12, 0.13, 0.16);
+            const textMuted = rgb(0.42, 0.45, 0.50);
+            const borderColor = rgb(0.76, 0.78, 0.82);
+            const borderDark = rgb(0.32, 0.34, 0.38);
+            const zebraBg = rgb(0.975, 0.98, 0.99);
 
             let page = pdfDoc.addPage([pageWidth, pageHeight]);
-            let y = pageHeight;
+            let yPosition = TOP_START;
 
-            // =========================
+            // =====================================
             // HELPERS
-            // =========================
-            const drawText = (text: string, x: number, yPos: number, size = 10, f = font, color = rgb(0, 0, 0)) => {
-                page.drawText(String(text || ''), { x, y: yPos, size, font: f, color });
+            // =====================================
+            const cleanText = (value: any): string => {
+                return String(value ?? "")
+                    .replace(/&bull;/gi, "-")
+                    .replace(/&nbsp;/gi, " ")
+                    .replace(/&amp;/gi, "&")
+                    .replace(/&quot;/gi, '"')
+                    .replace(/&#39;/gi, "'")
+                    .replace(/<br\s*\/?>/gi, "\n")
+                    .replace(/<\/p>/gi, "\n")
+                    .replace(/<p[^>]*>/gi, "")
+                    .replace(/<[^>]+>/g, "")
+                    .replace(/\r\n/g, "\n")
+                    .replace(/\r/g, "\n")
+                    .replace(/\t/g, " ")
+                    .replace(/[^\x20-\x7E\n]/g, "")
+                    .replace(/[ ]{2,}/g, " ")
+                    .trim();
             };
 
-            const wrapText = (text: string, maxWidth: number, size: number): string[] => {
-                const words = String(text).split(' ');
+            const wrapText = (
+                value: string,
+                maxWidth: number,
+                pdfFont: any,
+                fontSize: number
+            ): string[] => {
+                const safeText = cleanText(value);
+                if (!safeText) return [];
+
+                const paragraphs = safeText.split("\n");
                 const lines: string[] = [];
-                let line = '';
-                for (const word of words) {
-                    const testLine = line ? `${line} ${word}` : word;
-                    if (font.widthOfTextAtSize(testLine, size) > maxWidth) {
-                        lines.push(line);
-                        line = word;
-                    } else { line = testLine; }
+
+                for (const paragraph of paragraphs) {
+                    const words = paragraph.split(/\s+/).filter(Boolean);
+                    let currentLine = "";
+
+                    for (const word of words) {
+                        const candidate = currentLine ? `${currentLine} ${word}` : word;
+                        if (pdfFont.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
+                            currentLine = candidate;
+                        } else {
+                            if (currentLine) lines.push(currentLine);
+                            currentLine = word;
+                        }
+                    }
+                    if (currentLine) lines.push(currentLine);
                 }
-                if (line) lines.push(line);
                 return lines;
             };
 
-            const addHeader = () => {
-                page.drawImage(headerImage, { x: 0, y: pageHeight - 85, width: pageWidth, height: 85 });
-                y = pageHeight - 120;
-
-                // Invoice Title & Modern Accent
-                page.drawRectangle({ x: margin, y, width: 3, height: 25, color: accentColor });
-                drawText("INVOICE", margin + 12, y + 5, 22, bold, accentColor);
-
-                // Invoice Meta Info (Right Aligned)
-                const metaX = 400;
-                drawText(`Invoice No:`, metaX, y + 20, 10, bold);
-                drawText(invoice.invoiceNumber, metaX + 65, y + 20, 10);
-
-                drawText(`Date:`, metaX, y + 5, 10, bold);
-                drawText(new Date().toLocaleDateString(), metaX + 65, y + 5, 10);
-
-                y -= 30;
-
-                // Billing Info
-                drawText("BILL TO", margin, y, 10, bold, rgb(0.4, 0.4, 0.4));
-                y -= 15;
-                drawText(invoice.companyName, margin, y, 12, bold);
-                drawText(invoice.companyEmail || '', margin, y - 14, 10);
-
-                y -= 45;
+            const drawRightAlignedText = (
+                text: string,
+                rightX: number,
+                yPos: number,
+                size: number,
+                pdfFont: any,
+                color = textPrimary
+            ) => {
+                const textWidth = pdfFont.widthOfTextAtSize(text, size);
+                page.drawText(text, {
+                    x: rightX - textWidth,
+                    y: yPos,
+                    size,
+                    font: pdfFont,
+                    color
+                });
             };
 
-            const addFooter = () => {
-                page.drawImage(footerImage, { x: 0, y: 0, width: pageWidth, height: 50 });
+            const drawCenteredText = (
+                text: string,
+                centerX: number,
+                yPos: number,
+                size: number,
+                pdfFont: any,
+                color = textPrimary
+            ) => {
+                const textWidth = pdfFont.widthOfTextAtSize(text, size);
+                page.drawText(text, {
+                    x: centerX - textWidth / 2,
+                    y: yPos,
+                    size,
+                    font: pdfFont,
+                    color
+                });
             };
 
-            const col = {
-                sl: margin,
-                item: margin + 35,
-                qty: margin + 210,
-                unit: margin + 270,
-                discount: margin + 340,
-                total: margin + 420
+            const formatDate = (rawDate: any): string => {
+                const date = rawDate ? new Date(rawDate) : new Date();
+                if (isNaN(date.getTime())) {
+                    return new Date().toLocaleDateString("en-GB").replace(/\//g, "-");
+                }
+                const day = String(date.getDate()).padStart(2, "0");
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                const year = date.getFullYear();
+                return `${day}-${month}-${year}`;
+            };
+
+            const drawHeaderFooter = (targetPage: any = page) => {
+                targetPage.drawImage(headerImage, {
+                    x: 0,
+                    y: pageHeight - HEADER_HEIGHT,
+                    width: pageWidth,
+                    height: HEADER_HEIGHT
+                });
+                targetPage.drawImage(footerImage, {
+                    x: 0,
+                    y: 0,
+                    width: pageWidth,
+                    height: FOOTER_HEIGHT
+                });
+            };
+
+            const addNewPage = () => {
+                page = pdfDoc.addPage([pageWidth, pageHeight]);
+                drawHeaderFooter(page);
+                yPosition = TOP_START;
+                return page;
+            };
+
+            // =====================================
+            // TABLE CONFIGURATION
+            // =====================================
+            // SL.No | Item Description | Qty | Unit Price | Discount | Total
+            const cols = [40, 215.28, 50, 70, 70, 70];
+            const colStarts: number[] = [];
+            let curX = margin;
+            for (const w of cols) {
+                colStarts.push(curX);
+                curX += w;
+            }
+            const tableWidth = contentWidth;
+
+            const drawRowGrid = (
+                topY: number,
+                rowHeight: number,
+                bgColor?: any,
+                lineColor = borderColor
+            ) => {
+                const bottomY = topY - rowHeight;
+                if (bgColor) {
+                    page.drawRectangle({
+                        x: margin,
+                        y: bottomY,
+                        width: tableWidth,
+                        height: rowHeight,
+                        color: bgColor
+                    });
+                }
+
+                page.drawLine({
+                    start: { x: margin, y: topY },
+                    end: { x: margin + tableWidth, y: topY },
+                    thickness: 0.75,
+                    color: lineColor
+                });
+
+                page.drawLine({
+                    start: { x: margin, y: bottomY },
+                    end: { x: margin + tableWidth, y: bottomY },
+                    thickness: 0.75,
+                    color: lineColor
+                });
+
+                let xPos = margin;
+                for (let i = 0; i <= cols.length; i++) {
+                    page.drawLine({
+                        start: { x: xPos, y: topY },
+                        end: { x: xPos, y: bottomY },
+                        thickness: 0.75,
+                        color: lineColor
+                    });
+                    if (i < cols.length) xPos += cols[i];
+                }
             };
 
             const drawTableHeader = () => {
+                const headerH = 25;
+                if (yPosition - headerH < BOTTOM_LIMIT + 20) {
+                    addNewPage();
+                }
+
+                const topY = yPosition;
+                const bottomY = topY - headerH;
+
                 page.drawRectangle({
-                    x: margin, y: y - 5, width: pageWidth - margin * 2, height: 25, color: accentColor
+                    x: margin,
+                    y: bottomY,
+                    width: tableWidth,
+                    height: headerH,
+                    color: brandGold
                 });
-                const ty = y + 5;
-                const hColor = rgb(1, 1, 1);
-                drawText("SL", col.sl + 5, ty, 10, bold, hColor);
-                drawText("Item Description", col.item, ty, 10, bold, hColor);
-                drawText("Qty", col.qty, ty, 10, bold, hColor);
-                drawText("Unit", col.unit, ty, 10, bold, hColor);
-                drawText("Discount", col.discount, ty, 10, bold, hColor);
-                drawText("Total", col.total, ty, 10, bold, hColor);
-                y -= 35;
+
+                drawRowGrid(topY, headerH, undefined, borderDark);
+
+                const textY = bottomY + (headerH - 8.5) / 2 + 0.5;
+                drawCenteredText("SL.No", colStarts[0] + cols[0] / 2, textY, 8.5, fontBold, brandDark);
+                page.drawText("Item Description", {
+                    x: colStarts[1] + 7,
+                    y: textY,
+                    size: 8.5,
+                    font: fontBold,
+                    color: brandDark
+                });
+                drawCenteredText("Qty", colStarts[2] + cols[2] / 2, textY, 8.5, fontBold, brandDark);
+                drawRightAlignedText("Unit Price", colStarts[3] + cols[3] - 6, textY, 8.5, fontBold, brandDark);
+                drawRightAlignedText("Discount", colStarts[4] + cols[4] - 6, textY, 8.5, fontBold, brandDark);
+                drawRightAlignedText("Total", colStarts[5] + cols[5] - 6, textY, 8.5, fontBold, brandDark);
+
+                yPosition = bottomY;
             };
 
-            // Initialize First Page
-            addHeader();
+            // =====================================
+            // HEADER & INVOICE METADATA CARD
+            // =====================================
+            drawHeaderFooter(page);
+
+            page.drawText("INVOICE", {
+                x: margin,
+                y: yPosition,
+                size: 17,
+                font: fontBold,
+                color: brandDark
+            });
+
+            yPosition -= 9;
+            page.drawLine({
+                start: { x: margin, y: yPosition },
+                end: { x: pageWidth - margin, y: yPosition },
+                thickness: 1.5,
+                color: brandGold
+            });
+
+            yPosition -= 18;
+
+            const cardHeight = 82;
+            const cardBottom = yPosition - cardHeight;
+
+            page.drawRectangle({
+                x: margin,
+                y: cardBottom,
+                width: tableWidth,
+                height: cardHeight,
+                color: brandGoldSoft,
+                borderColor,
+                borderWidth: 0.75
+            });
+
+            // Left: BILL TO
+            page.drawText("BILL TO", {
+                x: margin + 12,
+                y: cardBottom + 62,
+                size: 8,
+                font: fontBold,
+                color: textMuted
+            });
+            page.drawText(cleanText(invoice.companyName || "N/A"), {
+                x: margin + 12,
+                y: cardBottom + 44,
+                size: 10.5,
+                font: fontBold,
+                color: brandDark
+            });
+            page.drawText(cleanText(invoice.companyEmail || "N/A"), {
+                x: margin + 12,
+                y: cardBottom + 27,
+                size: 8.5,
+                font,
+                color: textPrimary
+            });
+
+            // Right: Invoice No & Date
+            const rightLabelX = margin + 315;
+            const rightValX = pageWidth - margin - 12;
+
+            page.drawText("Invoice No:", {
+                x: rightLabelX,
+                y: cardBottom + 54,
+                size: 9,
+                font: fontBold,
+                color: brandDark
+            });
+            drawRightAlignedText(
+                cleanText(invoice.invoiceNumber || "N/A"),
+                rightValX,
+                cardBottom + 54,
+                9,
+                font,
+                textPrimary
+            );
+
+            page.drawText("Date:", {
+                x: rightLabelX,
+                y: cardBottom + 33,
+                size: 9,
+                font: fontBold,
+                color: brandDark
+            });
+            drawRightAlignedText(
+                formatDate((invoice as any).createdAt || (invoice as any).created_at),
+                rightValX,
+                cardBottom + 33,
+                9,
+                font,
+                textPrimary
+            );
+
+            yPosition = cardBottom - 20;
+
+            // =====================================
+            // ITEMS TABLE
+            // =====================================
             drawTableHeader();
 
             let subtotal = 0;
             let itemDiscountTotal = 0;
 
-            // =========================
-            // ITEMS LOOP
-            // =========================
             for (let i = 0; i < items.length; i++) {
                 const item = items[i];
                 const qty = Number(item.quantity || 0);
                 const unit = Number(item.unitPrice || 0);
-                const total = Number(item.totalPrice || 0);
+                const total = Number(item.totalPrice ?? qty * unit);
                 const discount = Number(item.itemDiscountAmount || 0);
-                const lineTotal = total - discount;
+                const lineTotal = total;
 
                 subtotal += total;
                 itemDiscountTotal += discount;
 
-                const itemLines = wrapText(
-                    [item.itemName, item.itemModel ? `Model: ${item.itemModel}` : "", item.warranty ? `Warranty: ${item.warranty}` : ""]
-                        .filter(Boolean)
-                        .join(" | "),
-                    160,
-                    9
-                );
-                const rowHeight = Math.max(itemLines.length * 14, 30);
+                const descParts = [
+                    cleanText(item.itemName || ""),
+                    item.itemModel ? `Model: ${cleanText(item.itemModel)}` : "",
+                    item.warranty ? `Warranty: ${cleanText(item.warranty)}` : "",
+                    Array.isArray(item.serialNumbers) && item.serialNumbers.length
+                        ? `SN: ${item.serialNumbers.map((serialNumber: unknown) => cleanText(serialNumber)).join(", ")}`
+                        : ""
+                ].filter(Boolean);
 
-                if (y - rowHeight < 150) {
-                    addFooter();
-                    page = pdfDoc.addPage([pageWidth, pageHeight]);
-                    addHeader();
+                const itemLines = wrapText(
+                    descParts.join(" | "),
+                    cols[1] - 14,
+                    font,
+                    8.5
+                );
+
+                const lineHeight = 12;
+                const rowHeight = Math.max(itemLines.length * lineHeight + 12, 28);
+
+                if (yPosition - rowHeight < BOTTOM_LIMIT + 20) {
+                    addNewPage();
                     drawTableHeader();
                 }
 
-                // Zebra Stripping
-                if (i % 2 === 1) {
+                const topY = yPosition;
+                const bottomY = topY - rowHeight;
+                const rowBg = i % 2 === 1 ? zebraBg : undefined;
+
+                drawRowGrid(topY, rowHeight, rowBg, borderColor);
+
+                const centerY = bottomY + (rowHeight - 8.5) / 2 + 0.5;
+                drawCenteredText(String(i + 1).padStart(2, "0"), colStarts[0] + cols[0] / 2, centerY, 8.5, font, textPrimary);
+
+                const blockH = itemLines.length * lineHeight;
+                const startDescY = bottomY + (rowHeight - blockH) / 2 + (itemLines.length - 1) * lineHeight + 0.5;
+                itemLines.forEach((line, idx) => {
+                    page.drawText(line, {
+                        x: colStarts[1] + 7,
+                        y: startDescY - idx * lineHeight,
+                        size: 8.5,
+                        font,
+                        color: textPrimary
+                    });
+                });
+
+                drawCenteredText(String(qty), colStarts[2] + cols[2] / 2, centerY, 8.5, font, textPrimary);
+                drawRightAlignedText(unit.toFixed(2), colStarts[3] + cols[3] - 6, centerY, 8.5, font, textPrimary);
+                drawRightAlignedText(discount.toFixed(2), colStarts[4] + cols[4] - 6, centerY, 8.5, font, textPrimary);
+                drawRightAlignedText(lineTotal.toFixed(2), colStarts[5] + cols[5] - 6, centerY, 8.5, fontBold, textPrimary);
+
+                yPosition = bottomY;
+            }
+
+            // =====================================
+            // SUMMARY & SIGNATURES
+            // =====================================
+            const overallDiscount = Number(invoice.discountAmount || 0);
+            const vatAmount = Number(invoice.vatAmount || 0);
+            const aitAmount = Number(invoice.aitAmount || 0);
+            const legacyTax = !invoice.vatEnabled && !invoice.aitEnabled
+                ? Number(invoice.taxAmount || 0)
+                : 0;
+            const tax = vatAmount + aitAmount + legacyTax;
+            const grandTotal = subtotal - overallDiscount + tax;
+
+            if (yPosition - SUMMARY_AND_SIG_RESERVED < BOTTOM_LIMIT) {
+                addNewPage();
+            }
+
+            yPosition -= 18;
+            const summaryBoxWidth = 225;
+            const summaryX = pageWidth - margin - summaryBoxWidth;
+            const summaryRightX = pageWidth - margin - 10;
+
+            const drawSummaryRow = (label: string, amount: number, isGrand = false) => {
+                const size = isGrand ? 10.5 : 9;
+                const f = isGrand ? fontBold : font;
+                const color = isGrand ? brandDark : textPrimary;
+
+                if (isGrand) {
                     page.drawRectangle({
-                        x: margin, y: y - rowHeight + 10, width: pageWidth - (margin * 2), height: rowHeight, color: lightGray
+                        x: summaryX,
+                        y: yPosition - 5,
+                        width: summaryBoxWidth,
+                        height: 22,
+                        color: brandGoldSoft,
+                        borderColor: borderDark,
+                        borderWidth: 0.75
                     });
                 }
 
-                drawText(String(i + 1), col.sl + 8, y - 2, 9);
-                itemLines.forEach((line, idx) => drawText(line, col.item, y - 2 - (idx * 12), 9));
-                drawText(qty.toString(), col.qty, y - 2, 9);
-                drawText(unit.toFixed(2), col.unit, y - 2, 9);
-                drawText(discount.toFixed(2), col.discount, y - 2, 9);
-                drawText(lineTotal.toFixed(2), col.total, y - 2, 9);
+                page.drawText(label, {
+                    x: summaryX + 10,
+                    y: yPosition + (isGrand ? 2 : 0),
+                    size,
+                    font: f,
+                    color
+                });
 
-                y -= rowHeight;
-            }
+                drawRightAlignedText(
+                    amount.toFixed(2),
+                    summaryRightX,
+                    yPosition + (isGrand ? 2 : 0),
+                    size,
+                    f,
+                    color
+                );
 
-            // Calculations
-            const overallDiscount = Number(invoice.discountAmount || 0);
-            const tax = Number(invoice.taxAmount || 0);
-            const grandTotal = (subtotal - overallDiscount) + tax;
-
-            // =========================
-            // SUMMARY SECTION (Right Aligned)
-            // =========================
-            y -= 20;
-            const summaryX = 350;
-            const valueX = pageWidth - margin - 5;
-
-            const drawSummaryRow = (label: string, value: number, isTotal = false) => {
-                const fontSize = isTotal ? 12 : 10;
-                const f = isTotal ? bold : font;
-                drawText(label, summaryX, y, fontSize, f);
-                const valStr = value.toFixed(2);
-                const valWidth = f.widthOfTextAtSize(valStr, fontSize);
-                drawText(valStr, valueX - valWidth, y, fontSize, f);
-                y -= 18;
+                yPosition -= isGrand ? 26 : 16;
             };
 
             drawSummaryRow("Subtotal", subtotal);
-            // drawSummaryRow("Item Discount", -itemDiscountTotal);
             drawSummaryRow("Overall Discount", -overallDiscount);
-            drawSummaryRow("Tax", tax);
+            if (invoice.vatEnabled) drawSummaryRow("VAT (10%)", vatAmount);
+            if (invoice.aitEnabled) drawSummaryRow("AIT (5%)", aitAmount);
+            if (!invoice.vatEnabled && !invoice.aitEnabled && Number(invoice.taxAmount || 0) > 0) {
+                drawSummaryRow("Tax", Number(invoice.taxAmount));
+            }
 
             page.drawLine({
-                start: { x: summaryX, y: y + 5 },
-                end: { x: valueX, y: y + 5 },
-                thickness: 1, color: borderGray
+                start: { x: summaryX, y: yPosition + 8 },
+                end: { x: pageWidth - margin, y: yPosition + 8 },
+                thickness: 0.75,
+                color: borderDark
             });
+            yPosition -= 4;
 
-            y -= 10;
             drawSummaryRow("GRAND TOTAL", grandTotal, true);
 
-            // =========================
-            // SIGNATURES
-            // =========================
-            const sigY = 80;
-
-            // Left signature position
+            // Signature Section
+            const sigY = 108;
+            const sigLineWidth = 155;
             const leftSignX = margin;
+            const rightSignX = pageWidth - margin - sigLineWidth;
 
-            // Right signature position
-            const rightSignX = pageWidth - margin - 150;
-
-            // Left signature line
             page.drawLine({
-                start: { x: leftSignX, y: sigY + 20 },
-                end: { x: leftSignX + 150, y: sigY + 20 },
+                start: { x: leftSignX, y: sigY },
+                end: { x: leftSignX + sigLineWidth, y: sigY },
                 thickness: 0.75,
-                color: borderGray
+                color: borderColor
+            });
+            page.drawText("Prepared By", {
+                x: leftSignX,
+                y: sigY - 14,
+                size: 9,
+                font: fontBold,
+                color: textPrimary
+            });
+            page.drawText(cleanText(invoice.username || "System User"), {
+                x: leftSignX,
+                y: sigY - 27,
+                size: 8.5,
+                font,
+                color: textMuted
             });
 
-            drawText("Prepared By", leftSignX, sigY, 9, bold);
-            drawText(
-                invoice.username || "System User",
-                leftSignX,
-                sigY - 15,
-                9,
-                font,
-                rgb(0.4, 0.4, 0.4)
-            );
+            const sigDims = signatureImage.scaleToFit(85, 34);
+            const sealDims = sealImage.scaleToFit(48, 48);
 
-            // Draw signature graphic relative to the fixed row anchor line bounds
             page.drawImage(signatureImage, {
-                x: rightSignX + 1,
-                y: sigY + 25,
-                width: 90,
-                height: 40,
+                x: rightSignX,
+                y: sigY + 5,
+                width: sigDims.width,
+                height: sigDims.height
             });
 
-            // Right signature line
+            page.drawImage(sealImage, {
+                x: rightSignX + 95,
+                y: sigY + 3,
+                width: sealDims.width,
+                height: sealDims.height
+            });
+
             page.drawLine({
-                start: { x: rightSignX, y: sigY + 20 },
-                end: { x: rightSignX + 150, y: sigY + 20 },
+                start: { x: rightSignX, y: sigY },
+                end: { x: rightSignX + sigLineWidth, y: sigY },
                 thickness: 0.75,
-                color: borderGray
+                color: borderColor
+            });
+            page.drawText("Authorized Signature", {
+                x: rightSignX,
+                y: sigY - 14,
+                size: 9,
+                font: fontBold,
+                color: textPrimary
+            });
+            page.drawText("RMS Tech Solutions", {
+                x: rightSignX,
+                y: sigY - 27,
+                size: 8.5,
+                font,
+                color: textMuted
             });
 
+            // =====================================
+            // PAGE NUMBERS
+            // =====================================
+            const allPages = pdfDoc.getPages();
+            const totalPages = allPages.length;
 
-            drawText("Authorized Signature", rightSignX, sigY, 9, bold);
-            drawText(
-                "RMS Technologies",
-                rightSignX,
-                sigY - 15,
-                9,
-                font,
-                rgb(0.4, 0.4, 0.4)
-            );
-
-            addFooter();
+            allPages.forEach((targetPage: any, index: number) => {
+                const label = `Page ${index + 1} of ${totalPages}`;
+                const labelW = font.widthOfTextAtSize(label, 7.5);
+                targetPage.drawText(label, {
+                    x: pageWidth - margin - labelW,
+                    y: FOOTER_HEIGHT + 5,
+                    size: 7.5,
+                    font,
+                    color: textMuted
+                });
+            });
 
             const pdfBytes = await pdfDoc.save();
             return { pdfBuffer: Buffer.from(pdfBytes) };
-
         } catch (error) {
             console.error("Invoice PDF Error:", error);
             throw new Error("Failed to generate invoice PDF");
