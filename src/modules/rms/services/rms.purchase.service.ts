@@ -128,7 +128,7 @@ export class RmsPurchaseService {
     // ===============================
     // 📄 GENERATE PDF
     // ===============================
-    
+
     public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer; emailSent?: boolean }> {
         try {
             const purchase = await this.edit(id);
@@ -468,7 +468,7 @@ export class RmsPurchaseService {
                     borderDark
                 );
 
-                const labelY = bottomY + (HEADER_H - 8.5) / 2 - 1;          
+                const labelY = bottomY + (HEADER_H - 8.5) / 2 - 1;
 
                 drawCenteredText(
                     "SL.No",
@@ -553,7 +553,7 @@ export class RmsPurchaseService {
                         color: textMuted
                     });
                 });
-                
+
                 // Authorized Signature - Right
                 const rightX = width - margin - 155;
 
@@ -599,7 +599,7 @@ export class RmsPurchaseService {
                     color: textMuted
                 });
 
-            };  
+            };
 
             // ================= FIRST PAGE HEADER =================
 
@@ -702,7 +702,7 @@ export class RmsPurchaseService {
                 fontBold,
                 brandDark
             );
-            
+
             drawRightAlignedText(
                 `Email: ${cleanText(purchase.supplierEmail || "N/A")}`,
                 rightEdge,
@@ -886,9 +886,9 @@ export class RmsPurchaseService {
 
                 yPosition = bottomY;
             }
-            
-            //Total row height is fixed at 27 units
-            
+
+            // Total row height is fixed at 27 units
+
             const totalRowHeight = 27;
 
             if (yPosition - totalRowHeight - SIGNATURE_RESERVED_HEIGHT < BOTTOM_LIMIT) {

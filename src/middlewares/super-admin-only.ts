@@ -8,7 +8,8 @@ export function superAdminOnly(req: HttpRequest, res: HttpResponse, next: NextFu
         return res.status(401).json({ status: false, message: "Unauthorized: Login required" });
     }
 
-    if (user.roleName !== "SuperAdmin") {
+    const roleName = (user.roleName || "").toLowerCase().replace(/[\s_-]/g, "");
+    if (roleName !== "superadmin") {
         // Logged in but not SuperAdmin
         return res.status(403).render("401page", {
             title: "Forbidden",

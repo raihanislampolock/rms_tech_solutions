@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken";
 import { IUserToken, Role } from "./IUserProvider";
 import { HttpRequest, HttpResponse, NextFunc } from "./Types";
 import { Middleware } from "./Middleware";
-import crypto from "crypto";
 import { Application } from "./Application";
+import { digestPassword } from "../utils/password";
 
 
 export class Authenticator extends Middleware {
@@ -47,9 +47,7 @@ export class Authenticator extends Middleware {
     // }
 
     public digestPassword(pass: string): string {
-        return crypto.createHmac('sha256', this.app.config.authSecret)
-            .update(`${pass} - ${this.app.config.authSalt}`)
-            .digest('hex');
+        return digestPassword(pass, this.app.config.authSecret, this.app.config.authSalt);
     }
 
     /**

@@ -31,6 +31,20 @@
    - `config.json` file contains all the environment variables required for running the project.
    
  **4.** **🎉  Open your browser and go to  `http://your-domain:3005/`**
+
+## Initial administrator
+
+On every startup, the application ensures that the `super_admin` role exists and that employee ID `9000` exists and is assigned to that role. Existing accounts are reused. To create employee ID `9000` on a fresh database, set its initial password before starting the application; the password is never stored in the repository:
+
+```powershell
+$env:ADMIN_BOOTSTRAP_PASSWORD = "use-a-unique-strong-password"
+$env:ADMIN_BOOTSTRAP_EMP_ID = "9000" # optional; defaults to 9000
+$env:ADMIN_BOOTSTRAP_NAME = "System Administrator" # optional
+$env:ADMIN_BOOTSTRAP_EMAIL = "admin@example.com" # optional
+npm run serve
+```
+
+The login page's **Employee ID** field expects `9000` (not the generated `userId` or the login-page URL). To reset the password for an existing bootstrap account, set `ADMIN_BOOTSTRAP_PASSWORD` to the new password and set `ADMIN_BOOTSTRAP_RESET_EXISTING_PASSWORD=true` for one startup. Remove that reset flag before the next startup, or the password will be reset again. `ADMIN_BOOTSTRAP_EMP_ID` can be changed but must be no longer than 10 characters. The optional phone number defaults to `8800000000000`; set `ADMIN_BOOTSTRAP_PHONE` if a different number is needed.
  
 ## Contributor 🤝
  - [**Raihan Ul Islam**](https://github.com/raihanislampolock)

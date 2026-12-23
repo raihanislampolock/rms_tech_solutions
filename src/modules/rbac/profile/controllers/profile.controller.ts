@@ -3,9 +3,9 @@ import { Controller } from "../../../../core/Controller";
 import { NextFunc, HttpRequest, HttpResponse } from "../../../../core/Types";
 import { validationMiddleware } from "../../../../validators/form.validation";
 import { ProfileService } from "../services/profile.service";
-import crypto from "crypto";
 import { Config } from "../../../../core/Config";
 import fs from "fs";
+import { digestPassword } from "../../../../utils/password";
 import { v4 as uuidv4 } from "uuid";
 import { SignupDto } from "../../user/dtos/signup.dto";
 import { UpdateDto } from "../../user/dtos/update.dto";
@@ -83,7 +83,7 @@ export class ProfileController extends Controller {
                 userId: userId || uuidv4(),
                 username,
                 empId,
-                password: this.digestPassword(userPassword),
+                password: digestPassword(userPassword, APP_CONFIG.authSecret, APP_CONFIG.authSalt),
                 roleId,
                 gender,
                 dateOfBirth: formattedDob,
@@ -103,12 +103,6 @@ export class ProfileController extends Controller {
             console.error('Create User error:', err);
             return resp.json({ status: false, message: err.message || 'Failed to create user', data: '' });
         }
-    }
-
-    private digestPassword(pass: string): string {
-        return crypto.createHmac('sha256', APP_CONFIG.authSecret)
-            .update(`${pass} - ${APP_CONFIG.authSalt}`)
-            .digest('hex');
     }
 
     public async getProfileWithRoles(req: HttpRequest, resp: HttpResponse, next: NextFunc) {
@@ -268,7 +262,7 @@ export class ProfileController extends Controller {
                 return resp.json({ status: false, message: "User not found." });
             }
 
-            const hashedNewPassword = this.digestPassword(newPassword);
+            const hashedNewPassword = digestPassword(newPassword, APP_CONFIG.authSecret, APP_CONFIG.authSalt);
             await this.profileService.updatePassword(userId, hashedNewPassword);
 
             return resp.json({ status: true, message: "Password updated successfully!" });

@@ -254,8 +254,8 @@ export class RmsChallanService {
     // }
 
     // ✅ GENERATE PDF
-    
-   
+
+
 public async generatePdf(id: number): Promise<{ pdfBuffer: Buffer }> {
         try {
             const challan = await this.edit(id);

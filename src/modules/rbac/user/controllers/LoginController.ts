@@ -6,7 +6,7 @@ import { RoleRepository } from "../../role/repositories/role.repository";
 import { SignUpService } from "../services/SignUpService";
 import { Config } from "../../../../core/Config";
 import fs from "fs";
-import crypto from "crypto";
+import { digestPassword } from "../../../../utils/password";
 const APP_CONFIG: Config = new Config(JSON.parse(fs.readFileSync("config.json").toString()));
 
 export class LoginController extends Controller {
@@ -51,7 +51,7 @@ export class LoginController extends Controller {
         try {
             // Authenticate user with empId and password
             const user = await this.signupService.getByEmpId(empId);
-            if (!user || !user.isActive || user.password !== this.digestPassword(password)) {
+            if (!user || !user.isActive || user.password !== digestPassword(password, APP_CONFIG.authSecret, APP_CONFIG.authSalt)) {
                 resp.bag.errorMessage = 'Invalid empId or password!';
                 return resp.view('login');
             }
@@ -72,12 +72,6 @@ export class LoginController extends Controller {
             resp.bag.errorMessage = error.message;
             resp.view('login');
         }
-    }
-
-    private digestPassword(pass: string): string {
-        return crypto.createHmac('sha256', APP_CONFIG.authSecret)
-            .update(`${pass} - ${APP_CONFIG.authSalt}`)
-            .digest('hex');
     }
 
     public logout(req: HttpRequest, resp: HttpResponse, next: NextFunc) {
@@ -138,7 +132,7 @@ export class LoginController extends Controller {
         const { empId, newPassword } = req.body;
         try {
             const user = await this.signupService.getByEmpId(empId);
-            const newHashedPassword = this.digestPassword(newPassword);
+            const newHashedPassword = digestPassword(newPassword, APP_CONFIG.authSecret, APP_CONFIG.authSalt);
             await this.signupService.updatePassword(user.userId, newHashedPassword); // implement this
             return resp.json({ success: true, message: 'Password updated successfully' });
         } catch (err) {

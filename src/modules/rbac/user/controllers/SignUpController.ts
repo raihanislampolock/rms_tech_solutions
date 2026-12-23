@@ -2,9 +2,9 @@ import { Controller } from "../../../../core/Controller";
 import { NextFunc, HttpRequest, HttpResponse } from "../../../../core/Types";
 import { validationMiddleware } from "../../../../validators/form.validation";
 import { SignUpService } from "../services/SignUpService";
-import crypto from "crypto";
 import { Config } from "../../../../core/Config";
 import fs from "fs";
+import { digestPassword } from "../../../../utils/password";
 import { plainToClass } from 'class-transformer';
 import { UserModel } from "../models/user.model";
 import { RoleService } from "../../role/services/role.service";
@@ -92,7 +92,7 @@ export class SignUpController extends Controller {
             userId: userId || uuidv4(),
             username,
             empId,
-            password: this.digestPassword(userPassword),
+            password: digestPassword(userPassword, APP_CONFIG.authSecret, APP_CONFIG.authSalt),
             roleId,
             gender,
             dateOfBirth: formattedDob,
@@ -118,12 +118,6 @@ export class SignUpController extends Controller {
         data: ''
       });
     }
-  }
-
-  private digestPassword(pass: string): string {
-    return crypto.createHmac('sha256', APP_CONFIG.authSecret)
-      .update(`${pass} - ${APP_CONFIG.authSalt}`)
-      .digest('hex');
   }
 
   public async getUsersWithRoles(req: HttpRequest, resp: HttpResponse, next: NextFunc) {
@@ -318,12 +312,12 @@ export class SignUpController extends Controller {
         return resp.json({ status: false, message: "User not found." });
       }
 
-      const hashedOldPassword = this.digestPassword(oldPassword);
+      const hashedOldPassword = digestPassword(oldPassword, APP_CONFIG.authSecret, APP_CONFIG.authSalt);
       if (user.password !== hashedOldPassword) {
         return resp.json({ status: false, message: "Old password is incorrect." });
       }
 
-      const hashedNewPassword = this.digestPassword(newPassword);
+      const hashedNewPassword = digestPassword(newPassword, APP_CONFIG.authSecret, APP_CONFIG.authSalt);
       await this.signupService.updatePassword(userId, hashedNewPassword);
 
       return resp.json({ status: true, message: "Password updated successfully!" });
