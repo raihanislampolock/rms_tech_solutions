@@ -229,13 +229,13 @@ block content
           span Manage Terms
           i.fa-solid.fa-arrow-right
 
-    //- ==================== 5. WORKFLOW MODULES: E-COMMERCE & SYSTEM ====================
+    //- ==================== 5. WORKFLOW MODULES: E-COMMERCE STOREFRONT ====================
     .erp-section-head
       .erp-section-head__left
         .erp-section-head__bar.erp-section-head__bar--indigo
         div
-          h2 E-Commerce Storefront &amp; System
-          p Control public catalog visibility, process online orders, and manage ERP permissions.
+          h2 E-Commerce Storefront
+          p Control public catalog visibility, special bundle packages, orders, and customers.
 
     .module-launch-grid
       a.erp-module-card(href='/erp/rms/website-products')
@@ -248,6 +248,18 @@ block content
           p.erp-module-card__desc Publish ERP inventory to your storefront, set URL slugs, and feature gear.
         .erp-module-card__foot
           span Configure Storefront
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms/rms-packages')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-indigo
+              i.fa-solid.fa-cubes
+            span.erp-module-card__count #{fmtNum(statsData.activePackages)} / #{fmtNum(statsData.totalPackages)} Active
+          h3.erp-module-card__title Special Packages
+          p.erp-module-card__desc Bundle ERP items with custom per-item prices &amp; control home page cards.
+        .erp-module-card__foot
+          span Manage Packages
           i.fa-solid.fa-arrow-right
 
       a.erp-module-card(href='/erp/rms/website-orders')
@@ -274,6 +286,15 @@ block content
           span Manage Customers
           i.fa-solid.fa-arrow-right
 
+    //- ==================== 6. SYSTEM & ACCESS CONTROL ====================
+    .erp-section-head
+      .erp-section-head__left
+        .erp-section-head__bar
+        div
+          h2 System, Access &amp; Media
+          p Manage staff accounts, roles, permissions, and internal media library.
+
+    .module-launch-grid
       a.erp-module-card(href='/erp/signup')
         div
           .erp-module-card__head
@@ -281,9 +302,45 @@ block content
               i.fa-solid.fa-user-shield
             span.erp-module-card__count #{fmtNum(statsData.totalUsers)} Users
           h3.erp-module-card__title Users &amp; Access
-          p.erp-module-card__desc Manage internal staff accounts, RBAC roles, and system permissions.
+          p.erp-module-card__desc Manage internal staff accounts, employee IDs, and credentials.
         .erp-module-card__foot
-          span Manage Team
+          span Manage Users
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/roles')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-slate
+              i.fa-solid.fa-id-badge
+            span.erp-module-card__count RBAC
+          h3.erp-module-card__title Role Management
+          p.erp-module-card__desc Define organizational roles and access tiers across the portal.
+        .erp-module-card__foot
+          span Manage Roles
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/permission')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-cyan
+              i.fa-solid.fa-key
+            span.erp-module-card__count Security
+          h3.erp-module-card__title Permissions
+          p.erp-module-card__desc Control route-level capabilities and security boundaries.
+        .erp-module-card__foot
+          span Configure Rights
+          i.fa-solid.fa-arrow-right
+
+      a.erp-module-card(href='/erp/rms-media')
+        div
+          .erp-module-card__head
+            span.erp-module-card__icon.grad-teal
+              i.fa-solid.fa-headphones
+            span.erp-module-card__count Media Hub
+          h3.erp-module-card__title RMS Media
+          p.erp-module-card__desc Access internal music, video streams, playlists, and media downloads.
+        .erp-module-card__foot
+          span Open Media Hub
           i.fa-solid.fa-arrow-right
 
     //- ==================== 6. LIVE OPERATIONS FEEDS ====================

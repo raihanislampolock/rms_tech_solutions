@@ -159,6 +159,38 @@ block content
                             p.mb-0 Contact our sales team for custom procurement orders.
                             a.btn.btn-rms.mt-3(href="/website/products") Browse All Products
 
+    //- Special Packages Section (Controlled from ERP Admin)
+    section.store-section.featured-section.packages-showcase-section#special-packages
+        .container
+            .section-heading
+                div
+                    span.eyebrow
+                        i.fa-solid.fa-cubes.me-1
+                        | Curated Turnkey Bundles
+                    h2 Special Packages
+                    p.text-muted.mb-0
+                        | Complete hardware packages with special item-wise bundle pricing configured for your business.
+
+                a.section-link(href="/website/packages")
+                    | View All Special Packages
+                    i.fa-solid.fa-arrow-right.ms-2
+
+            if specialPackages && specialPackages.length
+                .row.g-4.mt-2
+                    each pkg in specialPackages
+                        include ../components/package-card
+            else
+                .row.mt-4
+                    .col-12
+                        .empty-featured
+                            span.trust-icon
+                                i.fa-solid.fa-cubes
+                            h3 Explore Our Custom Hardware Packages
+                            p.mb-0 Browse all available bundle packages or request a custom solution from our team.
+                            a.btn.btn-tech-primary.mt-3(href="/website/packages")
+                                i.fa-solid.fa-cubes.me-2
+                                | Open Special Packages
+
     //- Why Choose RMS Section
     section.store-section.why-section#why-rms
         .container

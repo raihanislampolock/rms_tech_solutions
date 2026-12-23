@@ -2,23 +2,29 @@ import { Controller } from "../../../core/Controller";
 import { NextFunc, HttpRequest, HttpResponse } from "../../../core/Types";
 import { WebsiteProductService } from "../services/website.product.service";
 import { WebsiteOrderService } from "../services/website.order.service";
+import { RmsPackageService } from "../../rms/services/rms.package.service";
 
 export class WebsiteController extends Controller {
 
     private websiteProductService: WebsiteProductService;
     private websiteOrderService: WebsiteOrderService;
+    private rmsPackageService: RmsPackageService;
     private auth = { private: true, public: false };
 
     constructor() {
         super();
         this.websiteProductService = this.getService("WebsiteProductService");
         this.websiteOrderService = this.getService("WebsiteOrderService");
+        this.rmsPackageService = this.getService("RmsPackageService");
     }
 
     public onRegister(): void {
 
         // Website Home
         this.onGet("/", [], this.auth.public, this.home);
+        this.onGet("/website/packages", [], this.auth.public, this.packages);
+        this.onGet("/website/packages/details/:id", [], this.auth.public, this.packageDetailsById);
+        this.onGet("/website/packages/:slug", [], this.auth.public, this.packageDetailsBySlug);
         this.onGet("/website/products/:slug",[],this.auth.public, this.fproductDetails);
         this.onGet("/website/products",[],this.auth.public, this.products);
         this.onGet("/website/products/details/:id", [], this.auth.public, this.productDetails);
@@ -209,13 +215,16 @@ export class WebsiteController extends Controller {
 
         try {
 
-            const featuredProducts =
-                await this.websiteProductService.getFeaturedProducts();
+            const [featuredProducts, specialPackages] = await Promise.all([
+                this.websiteProductService.getFeaturedProducts(),
+                this.rmsPackageService.getHomeSpecialPackages().catch(() => [])
+            ]);
 
             return resp.view("website/home/index", {
                 title: "RMS Tech Solutions",
                 page: "home",
-                featuredProducts
+                featuredProducts,
+                specialPackages
             });
 
         } catch (error) {
@@ -225,9 +234,81 @@ export class WebsiteController extends Controller {
             return resp.view("website/home/index", {
                 title: "RMS Tech Solutions",
                 page: "home",
-                featuredProducts: []
+                featuredProducts: [],
+                specialPackages: []
             });
 
+        }
+
+    }
+
+    public async packages(req: HttpRequest, resp: HttpResponse) {
+
+        try {
+            const search = String(req.query.search || "").trim();
+            const page = Math.max(1, Number(req.query.page || 1));
+
+            const result = await this.rmsPackageService.getWebsitePackages(search, page, 12);
+
+            return resp.view("website/packages/index", {
+                title: "Special Packages | RMS Tech Solutions",
+                page: "packages",
+                packages: result.data,
+                pagination: result,
+                filters: { search }
+            });
+        } catch (error) {
+            console.error("Website Packages Error:", error);
+            return resp.view("website/packages/index", {
+                title: "Special Packages | RMS Tech Solutions",
+                page: "packages",
+                packages: [],
+                pagination: { currentPage: 1, totalPages: 0, total: 0 },
+                filters: { search: "" }
+            });
+        }
+
+    }
+
+    public async packageDetailsBySlug(req: HttpRequest, resp: HttpResponse) {
+
+        try {
+            const pkg = await this.rmsPackageService.getWebsitePackageBySlug(req.params.slug);
+            if (!pkg) {
+                return resp.redirect("/website/packages");
+            }
+            return resp.view("website/packages/details", {
+                title: `${pkg.packageName} | Special Package`,
+                page: "packages",
+                pkg
+            });
+        } catch (error) {
+            console.error("Package Details Slug Error:", error);
+            return resp.redirect("/website/packages");
+        }
+
+    }
+
+    public async packageDetailsById(req: HttpRequest, resp: HttpResponse) {
+
+        const id = Number(req.params.id);
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            return resp.redirect("/website/packages");
+        }
+
+        try {
+            const pkg = await this.rmsPackageService.getWebsitePackageById(id);
+            if (!pkg) {
+                return resp.redirect("/website/packages");
+            }
+            return resp.view("website/packages/details", {
+                title: `${pkg.packageName} | Special Package`,
+                page: "packages",
+                pkg
+            });
+        } catch (error) {
+            console.error("Package Details ID Error:", error);
+            return resp.redirect("/website/packages");
         }
 
     }

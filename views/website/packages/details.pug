@@ -1,0 +1,117 @@
+extends ../layouts/main
+
+block content
+
+    - var pkgSavings = Math.max(0, Number(pkg.regularTotalPrice || 0) - Number(pkg.totalPrice || 0))
+
+    section.store-page
+
+        .container
+
+            p.mb-4
+                a.section-link(href="/website/packages")
+                    i.fa-solid.fa-arrow-left.me-2
+                    | Back to All Special Packages
+
+            .row.g-5.align-items-start
+
+                .col-lg-5
+                    .product-detail-image
+                        img.img-fluid(
+                            src=pkg.imageUrl || '/dist/img/products/no-image.png'
+                            alt=pkg.packageName
+                        )
+
+                .col-lg-7
+                    span.eyebrow
+                        i.fa-solid.fa-cubes.me-1
+                        | #{pkg.tagline || 'Special Hardware Package'}
+
+                    h1.mt-2.mb-2.text-white= pkg.packageName
+
+                    .d-flex.flex-wrap.align-items-center.gap-3.my-3
+                        span.detail-price ৳ #{Number(pkg.totalPrice).toLocaleString("en-BD")}
+                        if pkgSavings > 0
+                            span.text-secondary.text-decoration-line-through.fs-5 ৳ #{Number(pkg.regularTotalPrice).toLocaleString("en-BD")}
+                            span.package-savings-pill.position-static Save ৳ #{pkgSavings.toLocaleString("en-BD")}
+                        span.product-stock.product-stock-in.position-static
+                            span.status-pulse.me-1
+                            | #{(pkg.items || []).length} Items Included
+
+                    if pkg.description
+                        p.text-secondary.mt-3(style="line-height: 1.75;")= pkg.description
+
+                    hr.border-secondary.my-4(style="opacity: 0.2")
+
+                    form.store-form.d-flex.flex-column.flex-sm-row.align-items-sm-end.gap-3(method="POST" action="/website/cart/add-package")
+                        input(type="hidden" name="packageId" value=pkg.id)
+
+                        .mb-0
+                            label.form-label(for="package-quantity") Package Quantity
+                            input#package-quantity.form-control(
+                                type="number"
+                                name="quantity"
+                                value="1"
+                                min="1"
+                                required
+                                style="width:130px"
+                            )
+
+                        button.btn.btn-tech-primary.btn-lg(type="submit")
+                            i.fa-solid.fa-cart-plus.me-2
+                            | Add Package to Cart
+
+                    .row.g-3.mt-4
+                        .col-sm-6
+                            .detail-assurance
+                                i.fa-solid.fa-shield-halved
+                                span 100% Genuine OEM Warranty
+                        .col-sm-6
+                            .detail-assurance
+                                i.fa-solid.fa-file-invoice-dollar
+                                span Corporate VAT Challan Ready
+
+            //- Included Items Breakdown
+            .mt-5.pt-3
+                .section-heading.mb-3
+                    div
+                        span.eyebrow
+                            i.fa-solid.fa-list-check.me-1
+                            | Package Configuration
+                        h2.h3.text-white.mb-0 Items Included in This Package
+
+                .store-panel
+                    .table-responsive
+                        table.table.package-breakdown-table.mb-0
+                            thead
+                                tr
+                                    th Hardware Item
+                                    th.text-center Qty
+                                    th.text-end Regular Unit
+                                    th.text-end Package Unit Price
+                                    th.text-end Line Total
+                            tbody
+                                each item in (pkg.items || [])
+                                    - var lineSub = Number(item.packagePrice || 0) * Number(item.quantity || 1)
+                                    tr
+                                        td
+                                            .d-flex.align-items-center.gap-3
+                                                img.package-item-thumb(src=item.files || '/dist/img/products/no-image.png' alt=item.itemName)
+                                                div
+                                                    strong.text-white.d-block= item.itemName
+                                                    if item.itemModel
+                                                        small.tech-chip.mt-1= item.itemModel
+                                                    if item.warranty
+                                                        small.text-secondary.ms-2 Warranty: #{item.warranty}
+                                        td.text-center.text-white.fw-bold= item.quantity
+                                        td.text-end.text-secondary
+                                            if Number(item.regularPrice) > Number(item.packagePrice)
+                                                span.text-decoration-line-through ৳ #{Number(item.regularPrice).toLocaleString("en-BD")}
+                                            else
+                                                | ৳ #{Number(item.regularPrice).toLocaleString("en-BD")}
+                                        td.text-end.text-cyan.fw-bold ৳ #{Number(item.packagePrice).toLocaleString("en-BD")}
+                                        td.text-end.text-white.fw-bold ৳ #{lineSub.toLocaleString("en-BD")}
+                            tfoot
+                                tr.package-total-row
+                                    td.text-end.fw-bold.text-white(colspan="4") Total Package Price
+                                    td.text-end.fw-bold.text-cyan.fs-5 ৳ #{Number(pkg.totalPrice).toLocaleString("en-BD")}

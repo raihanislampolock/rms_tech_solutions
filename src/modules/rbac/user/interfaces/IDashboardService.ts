@@ -41,6 +41,8 @@ export interface IErpOverview {
     pendingOrders: number;
     websiteRevenue: number;
     websiteCustomers: number;
+    totalPackages: number;
+    activePackages: number;
     recentQuotations: IErpRecentQuotation[];
     recentInvoices: IErpRecentInvoice[];
     recentOrders: IErpRecentOrder[];

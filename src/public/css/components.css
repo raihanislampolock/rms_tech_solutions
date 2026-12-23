@@ -1758,3 +1758,122 @@
 .text-muted {
     color: #94A3B8 !important;
 }
+
+/* ==========================================================================
+   Special Packages Cards & Breakdown
+   ========================================================================== */
+.packages-showcase-section {
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.package-card {
+    border-color: rgba(56, 189, 248, 0.16);
+}
+
+.package-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 2;
+    padding: 5px 11px;
+    border-radius: var(--radius-full);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #38BDF8;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    backdrop-filter: blur(8px);
+}
+
+.package-savings-pill {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    padding: 5px 10px;
+    border-radius: var(--radius-full);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #34D399;
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    backdrop-filter: blur(8px);
+}
+
+.package-items-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.package-preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: #CBD5E1;
+}
+
+.package-preview-row strong {
+    color: #38BDF8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+}
+
+.package-more-pill {
+    font-size: 0.72rem;
+    color: #94A3B8;
+    font-weight: 600;
+}
+
+.package-regular-strike {
+    font-size: 0.8rem;
+    color: #64748B;
+    text-decoration: line-through;
+}
+
+.package-breakdown-table {
+    color: #E2E8F0;
+    --bs-table-bg: transparent;
+    --bs-table-color: #E2E8F0;
+    --bs-table-border-color: rgba(255, 255, 255, 0.08);
+}
+
+.package-breakdown-table thead th {
+    background: rgba(15, 23, 42, 0.9);
+    color: #94A3B8;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.package-breakdown-table tbody td {
+    padding: 16px 18px;
+    vertical-align: middle;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+
+.package-item-thumb {
+    width: 54px;
+    height: 54px;
+    padding: 5px;
+    border-radius: 10px;
+    object-fit: contain;
+    background: #152238;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    flex-shrink: 0;
+}
+
+.package-total-row td {
+    background: rgba(37, 99, 235, 0.12);
+    padding: 16px 18px;
+    border-top: 1px solid rgba(56, 189, 248, 0.25);
+}

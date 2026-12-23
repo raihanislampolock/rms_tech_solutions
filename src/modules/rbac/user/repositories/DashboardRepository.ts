@@ -42,6 +42,8 @@ export class DashboardRepository implements IAppointmentRepository {
             pendingOrders,
             websiteRevenue,
             websiteCustomers,
+            totalPackages,
+            activePackages,
             recentQuotations,
             recentInvoices,
             recentOrders
@@ -62,6 +64,8 @@ export class DashboardRepository implements IAppointmentRepository {
             safeCount(`SELECT COUNT(*)::int AS val FROM public.website_order WHERE LOWER(COALESCE(status, 'pending')) = 'pending'`),
             safeCount(`SELECT COALESCE(SUM("grandTotal"), 0)::numeric AS val FROM public.website_order`),
             safeCount(`SELECT COUNT(*)::int AS val FROM public.website_customers`),
+            safeCount(`SELECT COUNT(*)::int AS val FROM public.rms_packages`),
+            safeCount(`SELECT COUNT(*)::int AS val FROM public.rms_packages WHERE "isActive" = true`),
             safeRows<any>(`
                 SELECT id, "refNumber", "companyName", subject, created_at AS "createdAt"
                 FROM public.rms_quotation
@@ -99,6 +103,8 @@ export class DashboardRepository implements IAppointmentRepository {
             pendingOrders,
             websiteRevenue,
             websiteCustomers,
+            totalPackages,
+            activePackages,
             recentQuotations: recentQuotations.map(r => ({
                 id: Number(r.id),
                 refNumber: r.refNumber || "",

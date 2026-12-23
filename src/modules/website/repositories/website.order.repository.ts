@@ -250,6 +250,37 @@ implements IWebsiteOrderRepository {
             // Save Order Items
             for (const item of cart.items) {
 
+                if (item.type === "package" && Array.isArray(item.packageItems) && item.packageItems.length > 0) {
+                    const pkgQty = Number(item.quantity || 1);
+                    for (const pkgItem of item.packageItems) {
+                        const lineQty = Number(pkgItem.quantity || 1) * pkgQty;
+                        const unitPrice = Number(pkgItem.packagePrice || 0);
+                        await runner.manager.query(
+                            `
+                            INSERT INTO website_order_items
+                            (
+                                "orderId",
+                                "itemId",
+                                "itemName",
+                                quantity,
+                                price,
+                                total
+                            )
+                            VALUES ($1, $2, $3, $4, $5, $6)
+                            `,
+                            [
+                                orderId,
+                                pkgItem.itemId,
+                                `[Package: ${item.itemName}] ${pkgItem.itemName}`,
+                                lineQty,
+                                unitPrice,
+                                unitPrice * lineQty
+                            ]
+                        );
+                    }
+                    continue;
+                }
+
                 await runner.manager.query(
 
                     `

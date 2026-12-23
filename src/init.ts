@@ -31,6 +31,8 @@ import { WebsiteCustomer } from "./modules/website/models/website.customer.model
 import { RmsMediaModel } from "./modules/rms-media/models/RmsMediaModel";
 import { RmsSerialNumberModel } from "./modules/rms/models/rms.serial-number.model";
 import { RmsSerialEventModel } from "./modules/rms/models/rms.serial-event.model";
+import { RmsPackageModel } from "./modules/rms/models/rms.package.model";
+import { RmsPackageItemModel } from "./modules/rms/models/rms.package-item.model";
 
 import { v4 as uuidv4 } from "uuid";
 import { digestPassword } from "./utils/password";
@@ -83,7 +85,9 @@ export const AppDataSource = new DataSource({
 
         RmsMediaModel,
         RmsSerialNumberModel,
-        RmsSerialEventModel
+        RmsSerialEventModel,
+        RmsPackageModel,
+        RmsPackageItemModel
     ],
 
     synchronize: true,

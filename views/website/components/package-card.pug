@@ -1,0 +1,60 @@
+.col-xl-3.col-lg-4.col-md-6
+
+    - var pkgUrl = pkg.slug ? '/website/packages/' + pkg.slug : '/website/packages/details/' + pkg.id
+    - var pkgSavings = Math.max(0, Number(pkg.regularTotalPrice || 0) - Number(pkg.totalPrice || 0))
+
+    article.card.product-card.package-card.h-100
+
+        a.product-image-wrap(href=pkgUrl aria-label=`View ${pkg.packageName}`)
+            img.card-img-top(
+                src=pkg.imageUrl && pkg.imageUrl !== '' ? pkg.imageUrl : '/dist/img/products/no-image.png'
+                alt=pkg.packageName
+                loading="lazy"
+            )
+
+            span.package-badge
+                i.fa-solid.fa-cubes.me-1
+                | Special Package
+
+            if pkgSavings > 0
+                span.package-savings-pill
+                    | Save ৳ #{pkgSavings.toLocaleString("en-BD")}
+            else if pkg.inStock
+                span.product-stock.product-stock-in(style="top:auto; bottom:12px; left:14px;")
+                    span.status-pulse.me-1
+                    | Ready Bundle
+
+        .card-body.d-flex.flex-column
+
+            .d-flex.justify-content-between.align-items-center.mb-2
+                span.product-category= pkg.tagline || 'Complete Bundle'
+                span.product-model #{(pkg.items || []).length} Items
+
+            h5.card-title
+                a(href=pkgUrl)= pkg.packageName
+
+            if pkg.items && pkg.items.length
+                .package-items-preview.mb-3
+                    each item, idx in pkg.items.slice(0, 3)
+                        .package-preview-row
+                            span.text-truncate #{item.quantity}× #{item.itemName}
+                            strong.text-nowrap ৳ #{Number(item.packagePrice).toLocaleString("en-BD")}
+                    if pkg.items.length > 3
+                        span.package-more-pill +#{pkg.items.length - 3} more items inside
+
+            .product-card-bottom.mt-auto
+                .product-price
+                    small Package Price
+                    strong ৳ #{Number(pkg.totalPrice).toLocaleString("en-BD")}
+                    if pkgSavings > 0
+                        span.package-regular-strike ৳ #{Number(pkg.regularTotalPrice).toLocaleString("en-BD")}
+
+                .d-flex.align-items-center.gap-2
+                    form(method="POST" action="/website/cart/add-package")
+                        input(type="hidden" name="packageId" value=pkg.id)
+                        input(type="hidden" name="quantity" value="1")
+                        button.btn.product-add(type="submit" aria-label=`Add ${pkg.packageName} to cart` title="Add Package to Cart")
+                            i.fa-solid.fa-cart-plus
+
+                    a.btn.btn-product-detail(href=pkgUrl aria-label=`View ${pkg.packageName} details` title="View Package Breakdown")
+                        i.fa-solid.fa-arrow-right

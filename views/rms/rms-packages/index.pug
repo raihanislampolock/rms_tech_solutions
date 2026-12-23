@@ -1,0 +1,816 @@
+extends ../../layout
+
+block style
+  style.
+    .pkg-page { padding: 20px 24px 40px; }
+    .pkg-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .pkg-kpi {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pkg-kpi small {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+    }
+    .pkg-kpi strong {
+      display: block;
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .pkg-kpi__icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+    }
+    .pkg-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .pkg-toolbar {
+      padding: 18px 22px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .pkg-toolbar-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pkg-input {
+      height: 38px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: #0f172a;
+      outline: none;
+    }
+    .pkg-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .pkg-btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff !important;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 18px;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      cursor: pointer;
+    }
+    .pkg-btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+    .pkg-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 13px 14px !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      white-space: nowrap;
+    }
+    .pkg-table td {
+      padding: 14px !important;
+      vertical-align: middle !important;
+      border-top: 1px solid #f1f5f9 !important;
+    }
+    .pkg-info-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+    }
+    .pkg-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      padding: 4px;
+      object-fit: contain;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .pkg-name { font-weight: 700; color: #0f172a; font-size: 14px; display: block; }
+    .pkg-tagline { font-size: 12px; color: #64748b; display: block; }
+    .pkg-slug { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #2563eb; }
+    .pkg-item-pills { display: flex; flex-wrap: wrap; gap: 5px; max-width: 300px; }
+    .pkg-item-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: #334155;
+      font-weight: 600;
+    }
+    .pkg-price-main { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: #0f172a; display: block; }
+    .pkg-price-reg { font-size: 11.5px; color: #94a3b8; text-decoration: line-through; }
+    .pkg-save-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    /* Toggle Switch */
+    .pkg-switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 23px;
+      margin: 0;
+      vertical-align: middle;
+    }
+    .pkg-switch input { opacity: 0; width: 0; height: 0; }
+    .pkg-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: .25s;
+      border-radius: 34px;
+    }
+    .pkg-slider:before {
+      position: absolute;
+      content: "";
+      height: 17px;
+      width: 17px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .25s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    }
+    .pkg-switch input:checked + .pkg-slider { background-color: #10b981; }
+    .pkg-switch.pkg-switch--special input:checked + .pkg-slider { background-color: #2563eb; }
+    .pkg-switch input:checked + .pkg-slider:before { transform: translateX(19px); }
+
+    .pkg-action-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .pkg-action-btn:hover { background: #eff6ff; color: #2563eb; border-color: #93c5fd; }
+    .pkg-action-btn--danger:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+    /* Modal Builder */
+    .pkg-modal-xl { width: 92vw; max-width: 1120px; }
+    .pkg-builder-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .pkg-summary-bar {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .pkg-summary-stat small { display: block; font-size: 11px; color: #94a3b8; text-transform: uppercase; }
+    .pkg-summary-stat strong { font-family: 'JetBrains Mono', monospace; font-size: 17px; color: #38bdf8; }
+    .pkg-summary-stat strong.text-green { color: #34d399; }
+
+    @media (max-width: 991px) {
+      .pkg-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 575px) {
+      .pkg-kpi-strip { grid-template-columns: 1fr; }
+    }
+
+block content
+  section.content-header
+    h1 Special Packages &amp; Bundles
+      small Build item-wise hardware packages &amp; control storefront visibility
+
+  section.content.pkg-page
+    .pkg-kpi-strip
+      .pkg-kpi
+        div
+          small Total Packages
+          strong#kpiTotal 0
+        .pkg-kpi__icon(style='background:#eff6ff; color:#2563eb;')
+          i.fa-solid.fa-cubes
+      .pkg-kpi
+        div
+          small Active Packages
+          strong#kpiActive 0
+        .pkg-kpi__icon(style='background:#ecfdf5; color:#059669;')
+          i.fa-solid.fa-circle-check
+      .pkg-kpi
+        div
+          small Home Special Cards
+          strong#kpiSpecial 0
+        .pkg-kpi__icon(style='background:#eef2ff; color:#4f46e5;')
+          i.fa-solid.fa-star
+      .pkg-kpi
+        div
+          small Inactive / Hidden
+          strong#kpiInactive 0
+        .pkg-kpi__icon(style='background:#fef2f2; color:#dc2626;')
+          i.fa-solid.fa-eye-slash
+
+    .pkg-card
+      .pkg-toolbar
+        .pkg-toolbar-left
+          input.pkg-input#pkgSearch(type='search', placeholder='Search package name or tagline...', style='width:260px;')
+          select.pkg-input#pkgStatusFilter
+            option(value='all') All Packages
+            option(value='active') Active Only
+            option(value='special') Featured on Special Card
+            option(value='inactive') Inactive / Deactivated
+          button.btn.btn-default#btnSearchPkg(type='button', style='height:38px; border-radius:9px;')
+            i.fa-solid.fa-magnifying-glass
+            |  Filter
+
+        button.pkg-btn-primary#btnNewPackage(type='button')
+          i.fa-solid.fa-plus
+          |  Create Special Package
+
+      .table-responsive
+        table.table.table-hover.pkg-table
+          thead
+            tr
+              th Package
+              th Included Items
+              th Package Price
+              th.text-center Active
+              th.text-center Show on Home Card
+              th.text-right Actions
+          tbody#pkgTableBody
+            tr
+              td.text-center(colspan='6', style='padding:40px; color:#94a3b8;')
+                i.fa-solid.fa-spinner.fa-spin.mr-2
+                |  Loading packages...
+
+      .pkg-toolbar(style='border-top:1px solid #f1f5f9; border-bottom:0;')
+        span#pkgPaginationInfo.text-muted(style='font-size:12.5px;')
+        ul.pagination.pagination-sm#pkgPagination(style='margin:0;')
+
+  //- ==================== CREATE / EDIT PACKAGE MODAL ====================
+  #packageModal.modal.fade(data-backdrop='static', data-keyboard='false')
+    .modal-dialog.pkg-modal-xl
+      .modal-content(style='border-radius:16px; overflow:hidden;')
+        .modal-header(style='background:#0f172a; color:#fff; padding:16px 22px;')
+          button.close(type='button', data-dismiss='modal', style='color:#fff; opacity:0.8;') &times;
+          h4.modal-title#pkgModalTitle(style='font-weight:700;')
+            i.fa-solid.fa-cubes.mr-2(style='color:#38bdf8;')
+            |  Create Special Package
+
+        .modal-body(style='padding:22px; max-height:78vh; overflow-y:auto;')
+          input#pkgId(type='hidden')
+
+          .row
+            .col-md-5
+              .form-group
+                label Package Name *
+                input.form-control#pkgName(type='text', placeholder='e.g. Office 4-Cam AI CCTV Package', required)
+            .col-md-4
+              .form-group
+                label URL Slug (Auto-generated if empty)
+                input.form-control#pkgSlug(type='text', placeholder='e.g. office-4-cam-cctv-package')
+            .col-md-3
+              .form-group
+                label Tagline / Badge
+                input.form-control#pkgTagline(type='text', placeholder='e.g. Best Seller Bundle')
+
+          .row
+            .col-md-6
+              .form-group
+                label Package Description
+                textarea.form-control#pkgDesc(rows='2', placeholder='Describe what this bundle covers (installation, warranty, office size, etc.)')
+            .col-md-3
+              .form-group
+                label Custom Image URL (Optional)
+                input.form-control#pkgImageUrl(type='text', placeholder='/uploads/... or leave blank to use item photo')
+            .col-md-3
+              .form-group
+                label Visibility Controls
+                .checkbox(style='margin-top:4px;')
+                  label
+                    input#pkgIsActive(type='checkbox', checked)
+                    strong  Active Package (Live)
+                .checkbox
+                  label
+                    input#pkgIsSpecial(type='checkbox', checked)
+                    strong  Show on Home Special Card
+
+          hr
+
+          h4(style='font-weight:700; color:#0f172a; margin-bottom:12px;')
+            i.fa-solid.fa-microchip.mr-2(style='color:#2563eb;')
+            | Select Items &amp; Set Item-Wise Package Pricing
+
+          .pkg-builder-box
+            .row
+              .col-md-5
+                label Choose ERP Item
+                select.form-control.select2#pkgItemSelect(style='width:100%;')
+                  option(value='') Select an ERP Item...
+                  if items && items.length
+                    each item in items
+                      option(
+                        value=item.id,
+                        data-name=item.itemName,
+                        data-model=item.itemModel,
+                        data-regular=item.itemPrice,
+                        data-stock=item.availableQuantity
+                      ) #{item.itemName} #{item.itemModel ? '(' + item.itemModel + ')' : ''} — ৳ #{Number(item.itemPrice).toLocaleString('en-IN')} (Stock: #{item.availableQuantity})
+              .col-md-2
+                label Regular Price
+                input.form-control#pkgBuilderRegular(type='text', readonly, placeholder='0.00')
+              .col-md-2
+                label Package Price (৳) *
+                input.form-control#pkgBuilderPrice(type='number', min='0', step='any', placeholder='0.00')
+              .col-md-1
+                label Qty *
+                input.form-control#pkgBuilderQty(type='number', min='1', value='1')
+              .col-md-2
+                label &nbsp;
+                button.pkg-btn-primary.btn-block#btnAddPkgItem(type='button', style='width:100%; justify-content:center; height:34px;')
+                  i.fa-solid.fa-plus
+                  |  Add Item
+
+          .table-responsive
+            table.table.table-bordered#pkgItemsTable
+              thead
+                tr(style='background:#f8fafc;')
+                  th Item Name
+                  th(style='width:120px;') Regular Price
+                  th(style='width:150px;') Package Unit Price (৳)
+                  th(style='width:100px;') Qty
+                  th.text-right(style='width:140px;') Line Total (৳)
+                  th.text-center(style='width:70px;') Remove
+              tbody#pkgItemsBody
+                tr#pkgEmptyRow
+                  td.text-center.text-muted(colspan='6', style='padding:24px;') No items added yet. Choose an item above to build your package.
+
+          .pkg-summary-bar.mt-3
+            .pkg-summary-stat
+              small Regular Items Total
+              strong#sumRegular ৳ 0
+            .pkg-summary-stat
+              small Bundle Savings
+              strong.text-green#sumSavings ৳ 0
+            .pkg-summary-stat
+              small Total Package Price
+              strong#sumPackageTotal(style='font-size:21px;') ৳ 0
+
+        .modal-footer(style='background:#f8fafc; padding:14px 22px;')
+          button.btn.btn-default(type='button', data-dismiss='modal') Cancel
+          button.pkg-btn-primary#btnSavePackage(type='button')
+            i.fa-solid.fa-floppy-disk
+            |  Save Package
+
+block script
+  script.
+    (function () {
+      var pkgItems = [];
+      var currentPage = 1;
+
+      function fmtMoney(val) {
+        return '৳ ' + Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      }
+
+      function slugify(str) {
+        return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      }
+
+      function renderBuilderRows() {
+        var tbody = $('#pkgItemsBody');
+        tbody.empty();
+
+        if (!pkgItems.length) {
+          tbody.append('<tr id="pkgEmptyRow"><td colspan="6" class="text-center text-muted" style="padding:24px;">No items added yet. Choose an item above to build your package.</td></tr>');
+        } else {
+          pkgItems.forEach(function (it, idx) {
+            var lineTotal = Number(it.packagePrice || 0) * Number(it.quantity || 1);
+            tbody.append(`
+              <tr data-idx="${idx}">
+                <td>
+                  <strong>${escapeHtml(it.itemName)}</strong>
+                  ${it.itemModel ? '<br><small class="text-muted">' + escapeHtml(it.itemModel) + '</small>' : ''}
+                </td>
+                <td class="text-muted">${fmtMoney(it.regularPrice)}</td>
+                <td>
+                  <input type="number" min="0" step="any" class="form-control input-sm pkg-row-price" data-idx="${idx}" value="${it.packagePrice}">
+                </td>
+                <td>
+                  <input type="number" min="1" class="form-control input-sm pkg-row-qty" data-idx="${idx}" value="${it.quantity}">
+                </td>
+                <td class="text-right font-mono-code"><strong>${fmtMoney(lineTotal)}</strong></td>
+                <td class="text-center">
+                  <button type="button" class="pkg-action-btn pkg-action-btn--danger pkg-row-remove" data-idx="${idx}" title="Remove">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            `);
+          });
+        }
+        recalcTotals();
+      }
+
+      function recalcTotals() {
+        var regSum = 0;
+        var pkgSum = 0;
+        pkgItems.forEach(function (it) {
+          var q = Math.max(1, Number(it.quantity || 1));
+          regSum += Number(it.regularPrice || 0) * q;
+          pkgSum += Number(it.packagePrice || 0) * q;
+        });
+        var savings = Math.max(0, regSum - pkgSum);
+        $('#sumRegular').text(fmtMoney(regSum));
+        $('#sumPackageTotal').text(fmtMoney(pkgSum));
+        $('#sumSavings').text(fmtMoney(savings));
+      }
+
+      function escapeHtml(text) {
+        return String(text || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function loadPackages(page) {
+        currentPage = page || 1;
+        var search = $('#pkgSearch').val().trim();
+        var status = $('#pkgStatusFilter').val();
+
+        $.get('/api/rms/rms-packages/all', { search: search, status: status, page: currentPage, limit: 12 }, function (res) {
+          if (!res || !res.status) return;
+          var sum = res.summary || {};
+          $('#kpiTotal').text(sum.totalPackages || 0);
+          $('#kpiActive').text(sum.activePackages || 0);
+          $('#kpiSpecial').text(sum.specialPackages || 0);
+          $('#kpiInactive').text(sum.inactivePackages || 0);
+
+          var tbody = $('#pkgTableBody');
+          tbody.empty();
+
+          if (!res.data || !res.data.length) {
+            tbody.append('<tr><td colspan="6" class="text-center text-muted" style="padding:40px;">No packages found. Click <strong>Create Special Package</strong> to build one!</td></tr>');
+            $('#pkgPaginationInfo').text('0 packages');
+            $('#pkgPagination').empty();
+            return;
+          }
+
+          res.data.forEach(function (p) {
+            var itemPills = (p.items || []).slice(0, 3).map(function (it) {
+              return `<span class="pkg-item-pill">${it.quantity}× ${escapeHtml(it.itemName)} (৳${Number(it.packagePrice).toLocaleString('en-IN')})</span>`;
+            }).join('');
+            if ((p.items || []).length > 3) {
+              itemPills += `<span class="pkg-item-pill">+${p.items.length - 3} more</span>`;
+            }
+
+            var savings = Math.max(0, Number(p.regularTotalPrice || 0) - Number(p.totalPrice || 0));
+            var priceHtml = `<span class="pkg-price-main">${fmtMoney(p.totalPrice)}</span>`;
+            if (savings > 0) {
+              priceHtml += `<span class="pkg-price-reg">${fmtMoney(p.regularTotalPrice)}</span><span class="pkg-save-badge">Save ${fmtMoney(savings)}</span>`;
+            }
+
+            tbody.append(`
+              <tr>
+                <td>
+                  <div class="pkg-info-cell">
+                    <img class="pkg-thumb" src="${escapeHtml(p.imageUrl || '/dist/img/products/no-image.png')}" alt="">
+                    <div>
+                      <span class="pkg-name">${escapeHtml(p.packageName)}</span>
+                      ${p.tagline ? '<span class="pkg-tagline">' + escapeHtml(p.tagline) + '</span>' : ''}
+                      <span class="pkg-slug">/website/packages/${escapeHtml(p.slug)}</span>
+                    </div>
+                  </div>
+                </td>
+                <td><div class="pkg-item-pills">${itemPills}</div></td>
+                <td>${priceHtml}</td>
+                <td class="text-center">
+                  <label class="pkg-switch" title="${p.isActive ? 'Active on Website' : 'Deactivated'}">
+                    <input type="checkbox" class="toggle-pkg-active" data-id="${p.id}" ${p.isActive ? 'checked' : ''}>
+                    <span class="pkg-slider"></span>
+                  </label>
+                </td>
+                <td class="text-center">
+                  <label class="pkg-switch pkg-switch--special" title="Show on Home Special Package Cards">
+                    <input type="checkbox" class="toggle-pkg-special" data-id="${p.id}" ${p.isSpecialCard ? 'checked' : ''}>
+                    <span class="pkg-slider"></span>
+                  </label>
+                </td>
+                <td class="text-right text-nowrap">
+                  <button type="button" class="pkg-action-btn edit-pkg-btn" data-id="${p.id}" title="Edit Package">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <a class="pkg-action-btn" href="/website/packages/${escapeHtml(p.slug)}" target="_blank" title="Preview on Website">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                  <button type="button" class="pkg-action-btn pkg-action-btn--danger delete-pkg-btn" data-id="${p.id}" data-name="${escapeHtml(p.packageName)}" title="Delete Package">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            `);
+          });
+
+          $('#pkgPaginationInfo').text(`Showing page ${res.currentPage} of ${Math.max(1, res.totalPages)} (${res.total} total)`);
+          var pag = $('#pkgPagination');
+          pag.empty();
+          for (var i = 1; i <= (res.totalPages || 1); i++) {
+            pag.append(`<li class="${i === res.currentPage ? 'active' : ''}"><a href="#" data-page="${i}">${i}</a></li>`);
+          }
+        });
+      }
+
+      // Events
+      $('#pkgItemSelect').on('change', function () {
+        var opt = $(this).find('option:selected');
+        var reg = Number(opt.data('regular') || 0);
+        $('#pkgBuilderRegular').val(reg ? reg : '');
+        $('#pkgBuilderPrice').val(reg ? reg : '');
+      });
+
+      $('#pkgName').on('input', function () {
+        if (!$('#pkgId').val()) {
+          $('#pkgSlug').val(slugify($(this).val()));
+        }
+      });
+
+      $('#btnAddPkgItem').on('click', function () {
+        var sel = $('#pkgItemSelect');
+        var itemId = Number(sel.val());
+        if (!itemId) {
+          swal('Select Item', 'Please choose an ERP item first.', 'warning');
+          return;
+        }
+        var opt = sel.find('option:selected');
+        var itemName = opt.data('name');
+        var itemModel = opt.data('model') || '';
+        var regularPrice = Number(opt.data('regular') || 0);
+        var packagePrice = Number($('#pkgBuilderPrice').val());
+        var quantity = Math.max(1, Number($('#pkgBuilderQty').val() || 1));
+
+        if (isNaN(packagePrice) || packagePrice < 0) {
+          swal('Invalid Price', 'Enter a valid item package price.', 'warning');
+          return;
+        }
+
+        var existing = pkgItems.find(function (x) { return Number(x.itemId) === itemId; });
+        if (existing) {
+          existing.quantity += quantity;
+          existing.packagePrice = packagePrice;
+        } else {
+          pkgItems.push({
+            itemId: itemId,
+            itemName: itemName,
+            itemModel: itemModel,
+            regularPrice: regularPrice,
+            packagePrice: packagePrice,
+            quantity: quantity
+          });
+        }
+
+        sel.val('').trigger('change');
+        $('#pkgBuilderRegular').val('');
+        $('#pkgBuilderPrice').val('');
+        $('#pkgBuilderQty').val(1);
+        renderBuilderRows();
+      });
+
+      $(document).on('input', '.pkg-row-price', function () {
+        var idx = Number($(this).data('idx'));
+        if (pkgItems[idx]) {
+          pkgItems[idx].packagePrice = Math.max(0, Number($(this).val() || 0));
+          var lineTotal = pkgItems[idx].packagePrice * pkgItems[idx].quantity;
+          $(this).closest('tr').find('td:eq(4) strong').text(fmtMoney(lineTotal));
+          recalcTotals();
+        }
+      });
+
+      $(document).on('input', '.pkg-row-qty', function () {
+        var idx = Number($(this).data('idx'));
+        if (pkgItems[idx]) {
+          pkgItems[idx].quantity = Math.max(1, Math.floor(Number($(this).val() || 1)));
+          var lineTotal = pkgItems[idx].packagePrice * pkgItems[idx].quantity;
+          $(this).closest('tr').find('td:eq(4) strong').text(fmtMoney(lineTotal));
+          recalcTotals();
+        }
+      });
+
+      $(document).on('click', '.pkg-row-remove', function () {
+        var idx = Number($(this).data('idx'));
+        pkgItems.splice(idx, 1);
+        renderBuilderRows();
+      });
+
+      $('#btnNewPackage').on('click', function () {
+        $('#pkgId').val('');
+        $('#pkgName').val('');
+        $('#pkgSlug').val('');
+        $('#pkgTagline').val('');
+        $('#pkgDesc').val('');
+        $('#pkgImageUrl').val('');
+        $('#pkgIsActive').prop('checked', true);
+        $('#pkgIsSpecial').prop('checked', true);
+        $('#pkgModalTitle').html('<i class="fa-solid fa-cubes mr-2" style="color:#38bdf8;"></i> Create Special Package');
+        pkgItems = [];
+        renderBuilderRows();
+        $('#packageModal').modal('show');
+      });
+
+      $(document).on('click', '.edit-pkg-btn', function () {
+        var id = $(this).data('id');
+        $.get('/api/rms/rms-packages/edit/' + id, function (res) {
+          if (!res || !res.status || !res.data) return;
+          var p = res.data;
+          $('#pkgId').val(p.id);
+          $('#pkgName').val(p.packageName);
+          $('#pkgSlug').val(p.slug);
+          $('#pkgTagline').val(p.tagline || '');
+          $('#pkgDesc').val(p.description || '');
+          $('#pkgImageUrl').val(p.imageUrl && !p.imageUrl.endsWith('no-image.png') ? p.imageUrl : '');
+          $('#pkgIsActive').prop('checked', Boolean(p.isActive));
+          $('#pkgIsSpecial').prop('checked', Boolean(p.isSpecialCard));
+          $('#pkgModalTitle').html('<i class="fa-solid fa-pen mr-2" style="color:#38bdf8;"></i> Edit Special Package');
+          pkgItems = (p.items || []).map(function (it) {
+            return {
+              itemId: Number(it.itemId),
+              itemName: it.itemName,
+              itemModel: it.itemModel || '',
+              regularPrice: Number(it.regularPrice || 0),
+              packagePrice: Number(it.packagePrice || 0),
+              quantity: Number(it.quantity || 1)
+            };
+          });
+          renderBuilderRows();
+          $('#packageModal').modal('show');
+        });
+      });
+
+      $('#btnSavePackage').on('click', function () {
+        var id = $('#pkgId').val();
+        var packageName = $('#pkgName').val().trim();
+        if (!packageName) {
+          swal('Required', 'Please enter a package name.', 'warning');
+          return;
+        }
+        if (!pkgItems.length) {
+          swal('No Items', 'Please add at least one item to the package.', 'warning');
+          return;
+        }
+
+        var payload = {
+          packageName: packageName,
+          slug: $('#pkgSlug').val().trim(),
+          tagline: $('#pkgTagline').val().trim(),
+          description: $('#pkgDesc').val().trim(),
+          imageUrl: $('#pkgImageUrl').val().trim(),
+          isActive: $('#pkgIsActive').is(':checked'),
+          isSpecialCard: $('#pkgIsSpecial').is(':checked'),
+          items: pkgItems.map(function (it) {
+            return {
+              itemId: it.itemId,
+              quantity: it.quantity,
+              packagePrice: it.packagePrice
+            };
+          })
+        };
+
+        var url = id ? ('/api/rms/rms-packages/update/' + id) : '/rms/rms-packages/create';
+        var method = id ? 'PUT' : 'POST';
+
+        $.ajax({
+          url: url,
+          method: method,
+          contentType: 'application/json',
+          data: JSON.stringify(payload),
+          success: function (res) {
+            if (res && res.status) {
+              $('#packageModal').modal('hide');
+              swal('Saved!', res.message || 'Package saved successfully.', 'success');
+              loadPackages(currentPage);
+            } else {
+              swal('Error', (res && res.message) || 'Could not save package.', 'error');
+            }
+          },
+          error: function (xhr) {
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Failed to save package.';
+            swal('Error', msg, 'error');
+          }
+        });
+      });
+
+      $(document).on('change', '.toggle-pkg-active', function () {
+        var id = $(this).data('id');
+        var isActive = $(this).is(':checked');
+        $.ajax({
+          url: '/api/rms/rms-packages/' + id + '/status',
+          method: 'PATCH',
+          contentType: 'application/json',
+          data: JSON.stringify({ isActive: isActive }),
+          success: function () { loadPackages(currentPage); },
+          error: function () { swal('Error', 'Could not update package status.', 'error'); loadPackages(currentPage); }
+        });
+      });
+
+      $(document).on('change', '.toggle-pkg-special', function () {
+        var id = $(this).data('id');
+        var isSpecialCard = $(this).is(':checked');
+        $.ajax({
+          url: '/api/rms/rms-packages/' + id + '/special',
+          method: 'PATCH',
+          contentType: 'application/json',
+          data: JSON.stringify({ isSpecialCard: isSpecialCard }),
+          success: function () { loadPackages(currentPage); },
+          error: function () { swal('Error', 'Could not update Home Special Card toggle.', 'error'); loadPackages(currentPage); }
+        });
+      });
+
+      $(document).on('click', '.delete-pkg-btn', function () {
+        var id = $(this).data('id');
+        var name = $(this).data('name');
+        swal({
+          title: 'Delete Package?',
+          text: 'Are you sure you want to delete "' + name + '"?',
+          icon: 'warning',
+          buttons: true,
+          dangerMode: true
+        }).then(function (confirmed) {
+          if (!confirmed) return;
+          $.ajax({
+            url: '/api/rms/rms-packages/delete/' + id,
+            method: 'DELETE',
+            success: function () {
+              swal('Deleted', 'Package removed.', 'success');
+              loadPackages(currentPage);
+            },
+            error: function () { swal('Error', 'Could not delete package.', 'error'); }
+          });
+        });
+      });
+
+      $('#btnSearchPkg').on('click', function () { loadPackages(1); });
+      $('#pkgStatusFilter').on('change', function () { loadPackages(1); });
+      $('#pkgSearch').on('keypress', function (e) { if (e.which === 13) loadPackages(1); });
+      $(document).on('click', '#pkgPagination a', function (e) {
+        e.preventDefault();
+        loadPackages(Number($(this).data('page')));
+      });
+
+      $(document).ready(function () {
+        loadPackages(1);
+      });
+    })();
