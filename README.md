@@ -18,19 +18,26 @@
   git clone https://github.com/raihanislampolock/rms_tech_solutions.git
  ```
  
- **2. Now install all the required packages by running the following commands :-**
+ **2. Install all the required packages :-**
  ```bash
-  npm install 
- ```
- **3. Now start the react server by running the following command :-**
- ```bash
-  npm run build
-  npm run watch
+  npm install
  ```
  **3. Create a `config.json` file in the project root folder from config.dev.json**
    - `config.json` file contains all the environment variables required for running the project.
-   
- **4.** **🎉  Open your browser and go to  `http://your-domain:3005/`**
+
+ **4. Start local development (the watch command copies static assets before starting):**
+ ```bash
+ npm run watch
+ ```
+
+  For a non-Docker production deployment, build first and then start the server:
+  ```bash
+  npm run build
+  npm start
+  ```
+
+ The Dockerfile runs the build and includes the generated static assets in the production image.
+ Open `http://your-domain:3005/` to access the application.
 
 ## Initial administrator
 
