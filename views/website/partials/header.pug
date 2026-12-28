@@ -66,6 +66,17 @@ nav.navbar.navbar-expand-lg.navbar-dark.sticky-top.store-nav
                         | Track Order
 
                 li.nav-item.ms-lg-2
+                    button#websiteThemeToggle.theme-toggle-btn(
+                        type="button"
+                        aria-label="Switch to light theme"
+                        aria-pressed="false"
+                        title="Switch color theme"
+                    )
+                        span.theme-icon-wrap
+                            i#websiteThemeIcon.fa-solid.fa-sun
+                        span#websiteThemeLabel Light
+
+                li.nav-item.ms-lg-2
                     a.store-cart-link(href="/website/cart" aria-label=`Cart, ${cartItemCount || 0} items, ৳ ${Number(cartTotal || 0).toLocaleString("en-BD")}`)
                         span.store-cart-icon
                             i.fa-solid.fa-bag-shopping

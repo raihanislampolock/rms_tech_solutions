@@ -82,3 +82,48 @@ button, a, input, select, textarea {
     -webkit-tap-highlight-color: transparent;
     font-family: inherit;
 }
+
+
+/* =========================================================
+   DUAL THEME SUPPORT (LIGHT / WHITE ENTERPRISE MODE)
+   ========================================================= */
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+    transition: background-color 0.28s ease, background-image 0.28s ease, color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+}
+
+html[data-theme="light"] body {
+    background-color: #FFFFFF;
+    background-image:
+        radial-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+        radial-gradient(circle at 18% 0%, rgba(37, 99, 235, 0.06), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.06), transparent 36%);
+    background-size: 32px 32px, 100% 100%, 100% 100%;
+    color: #0F172A;
+}
+
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] h4,
+html[data-theme="light"] h5,
+html[data-theme="light"] h6 {
+    color: #0F172A;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-track {
+    background: #F1F5F9;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+    background: #2563EB;
+}

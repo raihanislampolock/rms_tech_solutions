@@ -1,4 +1,24 @@
 :root {
+    /* Semantic Theme Surfaces (Dark Default) */
+    --bg-page: #070B14;
+    --bg-surface: #0B1120;
+    --bg-surface-alt: #0D1424;
+    --bg-card: #0F172A;
+    --bg-card-hover: #131E35;
+    --bg-elevated: #16243F;
+    --bg-nav: rgba(7, 11, 20, 0.86);
+    --bg-topbar: #04070E;
+    --bg-footer: #04070E;
+    --bg-stage: radial-gradient(circle at center, #1B2942 0%, #0D1629 100%);
+    --bg-input: #0B1120;
+    --text-main: #F8FAFC;
+    --text-sub: #CBD5E1;
+    --text-dim: #94A3B8;
+    --accent-primary: #2563EB;
+    --accent-text: #38BDF8;
+    --border-line: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+
     /* High-Tech IT Equipment Theme Palette */
     --tech-bg: #070B14;
     --tech-bg-secondary: #0B1120;
@@ -61,4 +81,54 @@
     --border: rgba(255, 255, 255, 0.08);
     --radius: 14px;
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+
+/* =========================================================
+   LIGHT / WHITE ENTERPRISE THEME TOKENS
+   ========================================================= */
+html[data-theme="light"] {
+    --bg-page: #FFFFFF;
+    --bg-surface: #F8FAFC;
+    --bg-surface-alt: #F1F5F9;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #F8FAFC;
+    --bg-elevated: #F1F5F9;
+    --bg-nav: rgba(255, 255, 255, 0.92);
+    --bg-topbar: #F1F5F9;
+    --bg-footer: #F1F5F9;
+    --bg-stage: radial-gradient(circle at center, #FFFFFF 0%, #F1F5F9 100%);
+    --bg-input: #FFFFFF;
+    --text-main: #0F172A;
+    --text-sub: #334155;
+    --text-dim: #475569;
+    --accent-primary: #2563EB;
+    --accent-text: #0284C7;
+    --border-line: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --tech-bg: #FFFFFF;
+    --tech-bg-secondary: #F8FAFC;
+    --tech-bg-card: #FFFFFF;
+    --tech-bg-card-hover: #F8FAFC;
+    --tech-bg-elevated: #F1F5F9;
+    --tech-bg-glass: rgba(255, 255, 255, 0.88);
+    --tech-bg-glass-card: rgba(255, 255, 255, 0.94);
+
+    --tech-blue: #2563EB;
+    --tech-blue-hover: #1D4ED8;
+    --tech-blue-glow: #2563EB;
+    --tech-cyan: #0891B2;
+    --tech-cyan-glow: #0284C7;
+
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --text-dark: #0F172A;
+    --text-white: #0F172A;
+
+    --border-subtle: #E2E8F0;
+    --border-medium: #CBD5E1;
+    --border-tech: rgba(37, 99, 235, 0.22);
+    --border-tech-glow: rgba(37, 99, 235, 0.42);
 }

@@ -60,3 +60,61 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    var THEME_STORAGE_KEY = "rms_website_theme";
+    var root = document.documentElement;
+    var toggleBtn = document.getElementById("websiteThemeToggle");
+    var iconEl = document.getElementById("websiteThemeIcon");
+    var labelEl = document.getElementById("websiteThemeLabel");
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+
+    function getCurrentTheme() {
+        var attr = root.getAttribute("data-theme");
+        return attr === "light" ? "light" : "dark";
+    }
+
+    function syncThemeUI(theme) {
+        var isLight = theme === "light";
+        if (metaTheme) {
+            metaTheme.setAttribute("content", isLight ? "#FFFFFF" : "#070B14");
+        }
+        if (toggleBtn) {
+            toggleBtn.setAttribute("aria-pressed", isLight ? "true" : "false");
+            toggleBtn.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+            toggleBtn.setAttribute("title", isLight ? "Switch to Dark Mode" : "Switch to Light Mode");
+        }
+        if (iconEl) {
+            iconEl.className = isLight ? "fa-solid fa-moon" : "fa-solid fa-sun";
+        }
+        if (labelEl) {
+            labelEl.textContent = isLight ? "Dark" : "Light";
+        }
+    }
+
+    function applyTheme(theme, animate) {
+        if (animate) {
+            root.classList.add("theme-transition");
+            window.setTimeout(function () {
+                root.classList.remove("theme-transition");
+            }, 340);
+        }
+        root.setAttribute("data-theme", theme);
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, theme);
+        } catch (e) {
+            // Ignore storage restrictions
+        }
+        syncThemeUI(theme);
+    }
+
+    syncThemeUI(getCurrentTheme());
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener("click", function () {
+            var nextTheme = getCurrentTheme() === "light" ? "dark" : "light";
+            applyTheme(nextTheme, true);
+        });
+    }
+});

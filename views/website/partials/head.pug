@@ -22,6 +22,21 @@ head
         rel="stylesheet"
     )
 
+    script.
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("rms_website_theme");
+                var theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+                document.documentElement.setAttribute("data-theme", theme);
+                var metaTheme = document.querySelector('meta[name="theme-color"]');
+                if (metaTheme) {
+                    metaTheme.setAttribute("content", theme === "light" ? "#FFFFFF" : "#070B14");
+                }
+            } catch (e) {
+                document.documentElement.setAttribute("data-theme", "dark");
+            }
+        })();
+
     link(
         href="/css/website.css"
         rel="stylesheet"
