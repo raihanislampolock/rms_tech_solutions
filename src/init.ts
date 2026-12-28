@@ -27,6 +27,7 @@ import { WebsiteProductModel } from "./modules/website/models/website.product.mo
 import { WebsiteOrder } from "./modules/website/models/website_order";
 import { WebsiteOrderItem } from "./modules/website/models/website_order_items";
 import { WebsiteCustomer } from "./modules/website/models/website.customer.model";
+import { WebsiteNoticeModel } from "./modules/website/models/website.notice.model";
 
 import { RmsMediaModel } from "./modules/rms-media/models/RmsMediaModel";
 import { RmsSerialNumberModel } from "./modules/rms/models/rms.serial-number.model";
@@ -82,6 +83,7 @@ export const AppDataSource = new DataSource({
         WebsiteOrder,
         WebsiteOrderItem,
         WebsiteCustomer,
+        WebsiteNoticeModel,
 
         RmsMediaModel,
         RmsSerialNumberModel,

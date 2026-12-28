@@ -3,12 +3,14 @@ import { NextFunc, HttpRequest, HttpResponse } from "../../../core/Types";
 import { WebsiteProductService } from "../services/website.product.service";
 import { WebsiteOrderService } from "../services/website.order.service";
 import { RmsPackageService } from "../../rms/services/rms.package.service";
+import { WebsiteNoticeRepository } from "../repositories/website.notice.repository";
 
 export class WebsiteController extends Controller {
 
     private websiteProductService: WebsiteProductService;
     private websiteOrderService: WebsiteOrderService;
     private rmsPackageService: RmsPackageService;
+    private websiteNoticeRepository: WebsiteNoticeRepository;
     private auth = { private: true, public: false };
 
     constructor() {
@@ -16,6 +18,7 @@ export class WebsiteController extends Controller {
         this.websiteProductService = this.getService("WebsiteProductService");
         this.websiteOrderService = this.getService("WebsiteOrderService");
         this.rmsPackageService = this.getService("RmsPackageService");
+        this.websiteNoticeRepository = this.getService("WebsiteNoticeRepository");
     }
 
     public onRegister(): void {
@@ -34,6 +37,8 @@ export class WebsiteController extends Controller {
         this.onGet("/website/account", [], false, this.customerAccount);
         this.onGet("/rms/website-products", [], this.auth.private, this.manageWebsiteProducts);
         this.onPost("/rms/website-products/:itemId", [], this.auth.private, this.saveWebsiteProduct);
+        this.onGet("/rms/website-notice", [], this.auth.private, this.websiteNotice);
+        this.onPost("/rms/website-notice", [], this.auth.private, this.saveWebsiteNotice);
 
     }
 
@@ -194,6 +199,57 @@ export class WebsiteController extends Controller {
                 `/rms/website-products?search=${encodeURIComponent(search)}&page=${page}&error=${errorCode}`
             );
 
+        }
+
+    }
+
+    public async websiteNotice(req: HttpRequest, resp: HttpResponse) {
+
+        try {
+            const notice = await this.websiteNoticeRepository.getCurrentNotice();
+            const errorCode = String(req.query.error || "");
+            const errors: { [key: string]: string } = {
+                empty: "Enter a notice message before enabling the ticker.",
+                "too-long": "The notice message must be 500 characters or fewer.",
+                save: "The notice could not be saved. Please try again."
+            };
+
+            return resp.view("rms/website-notice/index", {
+                title: "Website Notice",
+                notice: notice || { message: "", enabled: false },
+                saved: req.query.saved === "1",
+                error: errors[errorCode] || ""
+            });
+        } catch (error) {
+            console.error("Website notice management page error:", error);
+            return resp.status(500).send("Unable to load website notice settings. Please try again.");
+        }
+
+    }
+
+    public async saveWebsiteNotice(req: HttpRequest, resp: HttpResponse) {
+
+        if (!req.body || typeof req.body.message !== "string") {
+            return resp.status(400).send("Enter a notice message.");
+        }
+
+        const message = req.body.message.trim();
+        const enabled = req.body.enabled === "true";
+
+        if (message.length > 500) {
+            return resp.redirect("/rms/website-notice?error=too-long");
+        }
+
+        if (enabled && !message) {
+            return resp.redirect("/rms/website-notice?error=empty");
+        }
+
+        try {
+            await this.websiteNoticeRepository.saveNotice(message, enabled);
+            return resp.redirect("/rms/website-notice?saved=1");
+        } catch (error) {
+            console.error("Website notice settings save error:", error);
+            return resp.redirect("/rms/website-notice?error=save");
         }
 
     }

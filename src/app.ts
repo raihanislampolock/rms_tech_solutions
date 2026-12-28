@@ -80,6 +80,8 @@ import { WebsiteCustomerController } from "./modules/website/controllers/website
 import { WebsiteAuthService } from "./modules/website/services/website.auth.service";
 import { WebsiteAuthController } from "./modules/website/controllers/website.auth.controller";
 import { WebsiteAuthRepository } from "./modules/website/repositories/website.auth.repository";
+import { WebsiteNoticeRepository } from "./modules/website/repositories/website.notice.repository";
+import { websiteNoticeContext } from "./modules/website/middleware/website-notice-context.middleware";
 import { RmsMediaController } from "./modules/rms-media/controllers/RmsMediaController";
 import { RmsMediaService } from "./modules/rms-media/services/RmsMediaService";
 
@@ -106,6 +108,7 @@ app.getExpressApp().use(
   express.static(path.join(process.cwd(), 'uploads'))
 );
 app.use(userContext);
+app.use(websiteNoticeContext);
 
 const erpPageRoots = [
     "/dashboard",
@@ -162,6 +165,7 @@ app.setMenu("main", {
         { name: "Report", path: "/erp/report/weight-data", for: [Role.Admin, Role.Agent, Role.Customer] },
         { name: "RMS Items", path: "/erp/rms/rms-items", for: [Role.Admin] },
         { name: "Website Products", path: "/erp/rms/website-products", for: [Role.Admin] },
+        { name: "Website Notice", path: "/erp/rms/website-notice", for: [Role.Admin] },
         { name: "RMS Stock", path: "/erp/rms/rms-stock", for: [Role.Admin] },
         { name: "Serial Tracking / Returns", path: "/erp/rms/serials", for: [Role.Admin] },
         { name: "RMS Purchases", path: "/erp/rms/rms-purchase", for: [Role.Admin] },
@@ -196,6 +200,7 @@ app.set("WebsiteProductRepository", new WebsiteProductRepository());
 app.set("WebsiteOrderRepository", new WebsiteOrderRepository());
 app.set("WebsiteCustomerRepository", new WebsiteCustomerRepository());
 app.set("WebsiteAuthRepository", new WebsiteAuthRepository());
+app.set("WebsiteNoticeRepository", new WebsiteNoticeRepository());
 
 app.set("SignUpService", new SignUpService(app.get("UserRepository"), AppDataSource));
 app.set("LoginService", new LoginService(app.get("UserRepository")));

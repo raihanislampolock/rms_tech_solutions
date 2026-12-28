@@ -16,6 +16,20 @@
                     i.fa-solid.fa-truck-fast.me-1
                     | Track Order
 
+if websiteNotice
+    .website-notice(role="region" aria-label="Website notice")
+        .website-notice-track
+            span.website-notice-message
+                span.website-notice-pill
+                    i.fa-solid.fa-bullhorn
+                    | Notice
+                span= websiteNotice.message
+            span.website-notice-message(aria-hidden="true")
+                span.website-notice-pill
+                    i.fa-solid.fa-bullhorn
+                    | Notice
+                span= websiteNotice.message
+
 nav.navbar.navbar-expand-lg.navbar-dark.sticky-top.store-nav
 
     .container

@@ -1,0 +1,44 @@
+extends ../../layout
+
+block content
+    section.content-header
+        h1 Website Notice
+            small Manage the scrolling notice shown above the website navigation
+
+    section.content
+        .box.box-primary
+            .box-header.with-border
+                h3.box-title Notice ticker
+
+            form(method="POST" action="/rms/website-notice")
+                .box-body
+                    if saved
+                        .alert.alert-success Notice settings saved.
+
+                    if error
+                        .alert.alert-danger= error
+
+                    .form-group
+                        label(for="notice-message") Notice message
+                        textarea#notice-message.form-control(
+                            name="message"
+                            rows="4"
+                            maxlength="500"
+                            placeholder="Enter the notice to display on your website"
+                        )= notice.message
+                        p.help-block Maximum 500 characters.
+
+                    .checkbox
+                        label
+                            input(
+                                type="checkbox"
+                                name="enabled"
+                                value="true"
+                                checked=notice.enabled
+                            )
+                            | Show and scroll this notice on the website
+
+                .box-footer
+                    button.btn.btn-primary(type="submit")
+                        i.fa.fa-save
+                        |  Save notice
